@@ -67,3 +67,17 @@ ada id A: False
 {"service":"catatan-belajar-api","window_minutes":60,"units":{"rate":"permintaan/menit","latency":"ms"},"series":[{"t":"2026-12-04T08:15:00.000Z","requests":2,"avg_ms":370,"p95_ms":703,"errors":0},{"t":"2026-12-04T08:16:00.000Z","requests":18,"avg_ms":724.8,"p95_ms":969.4,"errors":3},{"t":"2026-12-04T08:17:00.000Z","requests":3,"avg_ms":767,"p95_ms":1185,"errors":0},{"t":"2026-12-04T08:19:00.000Z","requests":9,"avg_ms":584.2,"p95_ms":1139.6,"errors":0},{"t":"2026-12-04T08:25:00.000Z","requests":70,"avg_ms":286.7,"p95_ms":887.7,"errors":0}],"routes":[{"method":"GET","route":"/notes","requests":24,"avg_ms":320},{"method":"GET","route":"/health","requests":21,"avg_ms":0},{"method":"POST","route":"/notes","requests":11,"avg_ms":739.6},{"method":"POST","route":"/search","requests":10,"avg_ms":506},{"method":"GET","route":"/me","requests":8,"avg_ms":501.6},{"method":"POST","route":"/auth/register","requests":8,"avg_ms":628.4},{"method":"POST","route":"/ask","requests":5,"avg_ms":1023},{"method":"GET","route":"/notes/:id","requests":4,"avg_ms":628.3},{"method":"PUT","route":"/notes/:id","requests":3,"avg_ms":560.3},{"method":"GET","route":"unmatched","requests":3,"avg_ms":0}]}
 [HTTP 200]
 ```
+
+## Tambahan: metrik CPU dan format Prometheus
+
+CPU dari Cloudflare GraphQL Analytics (P99, ms per permintaan, resolusi 5 menit); RAM tidak disediakan platform. Endpoint `/metrics/prometheus` (teks Prometheus) siap di-scrape oleh Grafana Cloud/Prometheus:
+```
+catatan_http_requests_total{service="catatan-belajar-api",method="POST",route="/auth/register",status="201"} 10
+# HELP catatan_http_requests_last_minute Laju permintaan 1 menit terakhir (permintaan/menit).
+# TYPE catatan_http_requests_last_minute gauge
+catatan_http_requests_last_minute{service="catatan-belajar-api"} 31
+# HELP catatan_http_duration_ms Waktu respons 1 menit terakhir (milidetik).
+# TYPE catatan_http_duration_ms gauge
+catatan_http_duration_ms{service="catatan-belajar-api",stat="avg"} 376.3
+catatan_http_duration_ms{service="catatan-belajar-api",stat="p95"} 1288.5
+```
