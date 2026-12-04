@@ -1,0 +1,22 @@
+{
+  "name": "api",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "hono": "^4.13.23",
+    "jose": "^6.2.19"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261202.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.171.0"
+  }
+}
