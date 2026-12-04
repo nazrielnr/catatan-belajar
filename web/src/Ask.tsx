@@ -23,6 +23,7 @@ export default function Ask({ thread, setThread, onOpen, notes }: { thread: Turn
   const box = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [thread.length, thread[thread.length - 1]?.a?.text.length]);
   useEffect(() => { const t = box.current; if (t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px'; } }, [question]);
   useEffect(() => { if (!menu) return; const c = () => setMenu(''); addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [menu]);

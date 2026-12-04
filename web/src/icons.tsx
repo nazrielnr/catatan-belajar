@@ -4,7 +4,7 @@ import {
   Note01Icon, Search01Icon, SparklesIcon, Settings01Icon, Folder01Icon, Delete02Icon, PencilEdit02Icon, Add01Icon,
   ArrowLeft01Icon, ChartColumnIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, Heading03Icon,
   LeftToRightListBulletIcon, LeftToRightListNumberIcon, CheckListIcon, QuoteDownIcon, SourceCodeIcon, CodeIcon, Link01Icon, ImageAdd01Icon, MinusSignIcon,
-  MessageAdd01Icon, Cancel01Icon, Copy01Icon, ParagraphIcon, AiMagicIcon, Logout01Icon, Download01Icon, SentIcon, WifiOffIcon, Tick02Icon, SecurityCheckIcon,
+  MessageAdd01Icon, MoreHorizontalIcon, Sorting01Icon, Cancel01Icon, Copy01Icon, ParagraphIcon, AiMagicIcon, Logout01Icon, Download01Icon, SentIcon, WifiOffIcon, Tick02Icon, SecurityCheckIcon,
 } from '@hugeicons/core-free-icons';
 
 type P = { size?: number; strong?: boolean };
@@ -41,6 +41,8 @@ export const InlineCode = mk(CodeIcon, 18);
 export const LinkIcon = mk(Link01Icon, 18);
 export const ImageIcon = mk(ImageAdd01Icon, 18);
 export const Divider = mk(MinusSignIcon, 18);
+export const More = mk(MoreHorizontalIcon, 22);
+export const SortIcon = mk(Sorting01Icon, 20);
 export const NewChat = mk(MessageAdd01Icon, 22);
 export const Close = mk(Cancel01Icon, 18);
 export const CopyIcon = mk(Copy01Icon, 18);

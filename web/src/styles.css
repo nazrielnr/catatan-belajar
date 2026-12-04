@@ -666,3 +666,43 @@ html, body { overflow: clip; overscroll-behavior: none; }
 /* Baris aktif kembali membulat; teks tetap di x = 24 px (margin 10 + padding 14) */
 .listpane .group, .listpane .list-group { margin-inline: 10px; }
 .listpane .row { padding-inline: 14px; border-radius: 12px; }
+
+/* ---------- Desktop: sidebar dan daftar digabung dalam satu panel kaca, dipisah garis ---------- */
+.sidecontents { display: contents; }
+.wide.desktop { grid-template-columns: calc(var(--navw) + var(--listw)) minmax(0, 1fr); }
+.sidepanel { display: grid; grid-template-columns: var(--navw) var(--listw); min-height: 0; margin: 10px 0 10px 10px; border-radius: 28px 0 0 28px; overflow: hidden; --glass: rgba(255,255,255,.55); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%); box-shadow: 0 4px 18px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .sidepanel { --glass: rgba(44,44,46,.55); } }
+:root[data-theme=dark] .sidepanel { --glass: rgba(44,44,46,.55); }
+.sidepanel .nav { margin: 0; border-radius: 0; box-shadow: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-right: .5px solid var(--sep); }
+.sidepanel .listpane { margin: 0; border-radius: 0; border-right: 0; background: transparent; }
+.sidepanel .listpane, .sidepanel .listpane .scroll { --hbg: transparent; }
+.sidepanel .mainpane { margin: 0; }
+.wide.desktop .mainpane { margin: 10px 10px 10px 0; border-radius: 0 24px 24px 0; }
+
+/* Header daftar: [baru][cari] ........ [menu] */
+.lhead { position: sticky; top: 0; z-index: 9; padding: 18px 16px 8px 20px; margin: 0; min-height: 62px; display: flex; align-items: center; }
+.lhead > .pblur { z-index: 0; top: 0; }
+.lhead > :not(.pblur) { position: relative; z-index: 1; }
+.lrow { display: flex; align-items: center; gap: 8px; width: 100%; }
+.lrow .icon-btn.round { width: 38px; height: 38px; border-radius: 50%; background: var(--fill); color: var(--ink); }
+.lrow .icon-btn.round.solid { background: var(--accent); color: var(--on-accent); }
+.lsearch { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; padding: 0 6px 0 12px; border-radius: 19px; background: var(--fill); color: var(--ink-3); animation: pop .18s var(--ease); }
+.lsearch input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 15px; color: var(--ink); outline: none; }
+.lsearch .scancel { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); }
+.menu-wrap { position: relative; }
+.pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 220px; padding: 6px; border-radius: 16px; display: grid; gap: 2px; --glass: rgba(255,255,255,.82); animation: pop .16s var(--ease); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .pop { --glass: rgba(44,44,46,.9); } }
+:root[data-theme=dark] .pop { --glass: rgba(44,44,46,.9); }
+.pop-h { font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 8px 10px 4px; }
+.pop-i { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; font-size: 15px; text-align: left; width: 100%; }
+.pop-i:hover:not(:disabled) { background: var(--fill); }
+.pop-i:disabled { opacity: .4; }
+.pop-i.danger { color: var(--red); }
+.pop-ck { width: 18px; display: inline-grid; place-items: center; flex: none; }
+/* Riwayat: tombol hapus muncul saat disorot */
+.has-del { position: relative; }
+.row-del { position: absolute; right: 8px; top: 8px; width: 28px; height: 28px; border-radius: 50%; display: none; place-items: center; color: var(--ink-3); background: var(--card); }
+.has-del:hover .row-del, .row-del:focus-visible { display: grid; }
+.row-del:hover { color: var(--red); }
+.sidepanel { border-right: .5px solid var(--sep); }
+.sidepanel .listpane .gh { margin-top: 0; padding-top: 12px; }

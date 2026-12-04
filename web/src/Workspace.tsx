@@ -3,7 +3,7 @@ import { api, type Hit, type Note, type User } from './api';
 const Editor = lazy(() => import('./Editor'));
 import Ask, { type Turn } from './Ask';
 import Settings from './Settings';
-import { Compose, Folder, Gear, Notes, Plus, Search, Sparkle, Wifi, Check, Close } from './icons';
+import { Compose, Folder, Gear, Notes, Plus, Search, Sparkle, Wifi, Check, Close, More, NewChat, Trash } from './icons';
 import { Logo } from './Logo';
 import { CACHE_KEY, group, preview, shortDate } from './util';
 import { ProgressiveBlur } from './Glass';
@@ -19,9 +19,16 @@ const useLayout = () => {
 };
 const readCache = (): Note[] => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '[]'); } catch { return []; } };
 type Item = Note & { score?: number };
+type Sort = 'updated' | 'created' | 'title';
+const SORTS: [Sort, string][] = [['updated', 'Terakhir diubah'], ['created', 'Tanggal dibuat'], ['title', 'Judul (A–Z)']];
+type Chat = { id: string; title: string; updated_at: string; turns: Turn[] };
+const chatKey = (uid: string) => `cb.chats.${uid}`;
+const readChats = (uid: string): Chat[] => { try { return JSON.parse(localStorage.getItem(chatKey(uid)) ?? '[]'); } catch { return []; } };
+// Riwayat disimpan tanpa gambar lampiran (URL blob tidak bertahan) dan tanpa status streaming.
+const slim = (t: Turn[]): Turn[] => t.map((x) => ({ q: x.q, notes: x.notes, a: x.a ? { text: x.a.text, sources: x.a.sources, streaming: false, error: x.a.error } : undefined }));
 
-function Sections({ items, hits, selected, onOpen }: { items: Item[]; hits: boolean; selected: string | null; onOpen: (id: string) => void }) {
-  const sections = hits ? [{ title: 'Paling Mirip', items }] : group(items);
+function Sections({ items, hits, selected, onOpen, sort = 'updated' }: { items: Item[]; hits: boolean; selected: string | null; onOpen: (id: string) => void; sort?: Sort }) {
+  const sections = hits ? [{ title: 'Paling Mirip', items }] : sort === 'title' ? [{ title: 'Judul A–Z', items }] : group(items, sort === 'created' ? 'created_at' : 'updated_at');
   return (
     <>
       {sections.map((s) => (
@@ -33,7 +40,7 @@ function Sections({ items, hits, selected, onOpen }: { items: Item[]; hits: bool
                 <button className={`row note ${selected === n.id ? 'sel' : ''}`} onClick={() => onOpen(n.id)}>
                   <span className="grow">
                     <span className="nt">{n.title}</span>
-                    <span className="nm"><span className="when">{n.score !== undefined ? `${Math.round(n.score * 100)}%` : shortDate(n.updated_at)}</span><span className="pv">{preview(n.content)}</span></span>
+                    <span className="nm"><span className="when">{n.score !== undefined ? `${Math.round(n.score * 100)}%` : shortDate(sort === 'created' ? n.created_at : n.updated_at)}</span><span className="pv">{preview(n.content)}</span></span>
                     {n.subject && <span className="nf"><Folder />{n.subject}</span>}
                   </span>
                 </button>
@@ -69,6 +76,40 @@ function SearchHeader({ title, q, setQ, onCompose, signal, inputRef }: { title: 
   );
 }
 
+// Header kolom daftar (tablet/desktop): tombol baru + cari di kiri, menu (urutkan dll.) di kanan. Tanpa judul teks.
+function ListHeader({ q, setQ, onCompose, composeLabel, composeIcon, signal, inputRef, placeholder, menu }: { q: string; setQ: (v: string) => void; onCompose: () => void; composeLabel: string; composeIcon: ReactNode; signal: number; inputRef: React.RefObject<HTMLInputElement | null>; placeholder: string; menu: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [pop, setPop] = useState(false);
+  const show = open || !!q;
+  const openIt = useCallback(() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 60); }, [inputRef]);
+  useEffect(() => { if (signal) openIt(); }, [signal, openIt]);
+  useEffect(() => { if (!pop) return; const c = () => setPop(false); addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [pop]);
+  const close = () => { setQ(''); setOpen(false); inputRef.current?.blur(); };
+  return (
+    <div className={`lhead phead ${show ? 'open' : ''}`}>
+      <ProgressiveBlur edge="top" size="calc(100% + 22px)" layers={HEAD_BLUR} />
+      {show ? (
+        <form className="lsearch" role="search" onSubmit={(e) => e.preventDefault()}>
+          <Search size={18} />
+          <label className="sr" htmlFor="q">{placeholder}</label>
+          <input id="q" ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && close()} placeholder={placeholder} enterKeyHint="search" />
+          <button type="button" className="scancel" onClick={close} aria-label="Tutup pencarian"><Close /></button>
+        </form>
+      ) : (
+        <div className="lrow">
+          <button className="icon-btn round solid" onClick={onCompose} aria-label={composeLabel} title={composeLabel}>{composeIcon}</button>
+          <button className="icon-btn round" onClick={openIt} aria-label={placeholder} title={placeholder}><Search size={20} /></button>
+          <span className="grow" />
+          <div className="menu-wrap" onPointerDown={(e) => e.stopPropagation()}>
+            <button className="icon-btn round" onClick={() => setPop((v) => !v)} aria-haspopup="menu" aria-expanded={pop} aria-label="Menu" title="Menu"><More /></button>
+            {pop && <div className="pop glass" role="menu">{menu(() => setPop(false))}</div>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const layout = useLayout();
   const phone = layout === 'phone';
@@ -85,6 +126,12 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [thread, setThread] = useState<Turn[]>([]);
+  const [sort, setSort] = useState<Sort>(() => { try { const v = localStorage.getItem('cb.sort'); return v === 'created' || v === 'title' ? v : 'updated'; } catch { return 'updated'; } });
+  const [chats, setChats] = useState<Chat[]>(() => readChats(user.id));
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [askKey, setAskKey] = useState(0);
+  const [cq, setCq] = useState('');
+  const idRef = useRef<string | null>(null);
   const [install, setInstall] = useState<any>(null);
   const [standalone] = useState(() => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -101,6 +148,25 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { try { localStorage.setItem('cb.sort', sort); } catch { /* abaikan */ } }, [sort]);
+  // Riwayat percakapan: tiap thread disimpan ke daftar (per akun, di perangkat ini).
+  useEffect(() => {
+    if (thread.length === 0) { idRef.current = null; setChatId(null); return; }
+    const id = (idRef.current ??= crypto.randomUUID());
+    setChatId(id);
+    const turns = slim(thread);
+    setChats((prev) => {
+      const cur = prev.find((c) => c.id === id);
+      if (cur && JSON.stringify(cur.turns) === JSON.stringify(turns)) return prev;
+      const title = (thread[0].q || 'Gambar').slice(0, 70);
+      const next: Chat = { id, title, updated_at: new Date().toISOString(), turns };
+      return [next, ...prev.filter((c) => c.id !== id)].slice(0, 100);
+    });
+  }, [thread]);
+  useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem(chatKey(user.id), JSON.stringify(chats)); } catch { /* penuh */ } }, 400); return () => clearTimeout(t); }, [chats, user.id]);
+  const newChat = () => { idRef.current = null; setChatId(null); setAskKey((k) => k + 1); setThread(() => []); setTab('ask'); };
+  const openChat = (c: Chat) => { idRef.current = c.id; setChatId(c.id); setAskKey((k) => k + 1); setThread(() => c.turns); setTab('ask'); };
+  const delChat = (id: string) => { setChats((p) => p.filter((c) => c.id !== id)); if (idRef.current === id) newChat(); };
   useEffect(() => {
     const on = () => { setOffline(false); load(); }, off = () => setOffline(true);
     const bip = (e: Event) => { e.preventDefault(); setInstall(e); };
@@ -158,7 +224,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
     notes.forEach((n) => n.subject && m.set(n.subject, (m.get(n.subject) ?? 0) + 1));
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'));
   }, [notes]);
-  const sorted = useMemo(() => [...notes].sort((a, b) => b.updated_at.localeCompare(a.updated_at)), [notes]);
+  const sorted = useMemo(() => [...notes].sort((a, b) => (sort === 'title' ? a.title.localeCompare(b.title, 'id') : sort === 'created' ? b.created_at.localeCompare(a.created_at) : b.updated_at.localeCompare(a.updated_at))), [notes, sort]);
   const inFolder = (n: Note) => folder === null || n.subject === folder;
   const listed: Item[] = hits ? hits.filter(inFolder) : sorted.filter(inFolder);
   const title = folder ?? 'Catatan';
@@ -172,7 +238,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
       onDeleted={() => { setHits(null); setQ(''); load(); closeNote(); }} /></Suspense>
   );
   const settings = <Settings view={phone ? 'all' : accountView} user={user} count={notes.length} standalone={standalone} canInstall={!!install} onInstall={doInstall} onLogout={onLogout} />;
-  const askView = <Ask thread={thread} setThread={setThread} onOpen={openNote} notes={sorted} />;
+  const askView = <Ask key={askKey} thread={thread} setThread={setThread} onOpen={openNote} notes={sorted} />;
 
   const chips = (
     <div className="fchips" role="group" aria-label="Filter folder">
@@ -190,7 +256,39 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   const body: ReactNode = loading && notes.length === 0 ? <p className="muted pad"><span className="spinner" aria-hidden="true" />Memuat catatan…</p>
     : loadError && notes.length === 0 ? <p className="error pad" role="alert">{loadError} <button className="link" onClick={load}>Coba lagi</button></p>
     : listed.length === 0 ? emptyState
-    : <Sections items={listed} hits={!!hits} selected={selected} onOpen={openNote} />;
+    : <Sections items={listed} hits={!!hits} selected={selected} onOpen={openNote} sort={sort} />;
+
+  const shownChats = chats.filter((c) => !cq.trim() || c.title.toLowerCase().includes(cq.trim().toLowerCase()) || c.turns.some((t) => t.a?.text.toLowerCase().includes(cq.trim().toLowerCase())));
+  const historyBody: ReactNode = shownChats.length === 0 ? (
+    <div className="empty"><p><b>{chats.length ? 'Tidak ada yang cocok' : 'Belum ada riwayat'}</b></p><p>{chats.length ? `Tidak ada percakapan dengan “${cq}”.` : 'Percakapanmu dengan Tanya Catatan akan tersimpan di sini.'}</p></div>
+  ) : group(shownChats).map((s) => (
+    <div key={s.title}>
+      <h2 className="gh">{s.title}</h2>
+      <ul className="group list-group notes">
+        {s.items.map((c) => (
+          <li key={c.id} className="has-del">
+            <button className={`row note ${chatId === c.id && tab === 'ask' ? 'sel' : ''}`} onClick={() => openChat(c)}>
+              <span className="grow">
+                <span className="nt">{c.title}</span>
+                <span className="nm"><span className="when">{shortDate(c.updated_at)}</span><span className="pv">{preview(c.turns[c.turns.length - 1]?.a?.text || c.turns[0]?.q || '')}</span></span>
+              </span>
+            </button>
+            <button className="row-del" onClick={() => delChat(c.id)} aria-label={`Hapus percakapan ${c.title}`} title="Hapus"><Trash size={16} /></button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ));
+  const notesMenu = (close: () => void) => (<>
+    <p className="pop-h">Urutkan catatan</p>
+    {SORTS.map(([k, l]) => <button key={k} role="menuitemradio" aria-checked={sort === k} className="pop-i" onClick={() => { setSort(k); close(); }}><span className="pop-ck">{sort === k && <Check />}</span>{l}</button>)}
+  </>);
+  const chatMenu = (close: () => void) => (<>
+    <p className="pop-h">Riwayat percakapan</p>
+    <button role="menuitem" className="pop-i danger" disabled={chats.length === 0} onClick={() => { if (confirm('Hapus semua riwayat percakapan di perangkat ini?')) { setChats([]); newChat(); } close(); }}><span className="pop-ck"><Trash size={16} /></span>Hapus semua riwayat</button>
+  </>);
+  const askTab = tab === 'ask';
+  const listHeader = <ListHeader key={askTab ? 'ask' : 'notes'} q={askTab ? cq : q} setQ={askTab ? setCq : setQ} onCompose={askTab ? newChat : compose} composeLabel={askTab ? 'Percakapan baru' : 'Tulis catatan baru'} composeIcon={askTab ? <NewChat /> : <Compose />} signal={focusSig} inputRef={searchRef} placeholder={askTab ? 'Cari riwayat' : 'Cari berdasarkan arti'} menu={askTab ? chatMenu : notesMenu} />;
 
   const banner = offline && <div className="offline" role="status"><Wifi /> Offline. Menampilkan salinan terakhir; perubahan disimpan saat tersambung.</div>;
 
@@ -229,12 +327,12 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   }
 
   /* ---------------- Tablet (rail) dan desktop (sidebar) ---------------- */
-  const wideTitle = tab === 'ask' || tab === 'account' ? 'Catatan' : title;
   const goAccount = (v: 'profile' | 'settings') => { setAccountView(v); setTab('account'); };
   const go = (t: Tab, f: string | null = null) => { setTab(t); if (t === 'notes') { setFolder(f); setQ(''); } };
   return (
     <div className={`shell wide ${layout}`}>
       {banner}
+      <div className={layout === 'desktop' ? 'sidepanel' : 'sidecontents'}>
       {layout === 'desktop' ? (
         <nav className="nav side" aria-label="Navigasi utama">
           <div className="brand"><Logo size={19} intro /></div>
@@ -268,14 +366,13 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
         </nav>
       )}
 
-      <section className="listpane" aria-label="Daftar catatan">
+      <section className="listpane" aria-label={askTab ? 'Riwayat percakapan' : 'Daftar catatan'}>
         <div className="scroll">
-          <SearchHeader title={wideTitle} q={q} setQ={setQ} onCompose={compose} signal={focusSig} inputRef={searchRef} />
-          {status}
-          {layout === 'tablet' && !hits && chips}
-          {body}
+          {listHeader}
+          {askTab ? historyBody : <>{status}{layout === 'tablet' && !hits && chips}{body}</>}
         </div>
       </section>
+      </div>
 
       <main className="mainpane">
         {tab === 'ask' ? askView : tab === 'account' ? settings : editor || (
