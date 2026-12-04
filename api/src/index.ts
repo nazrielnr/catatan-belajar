@@ -18,7 +18,11 @@ const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
 // ---------- util ----------
 const enc = new TextEncoder();
-const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b)));
+const b64 = (b: ArrayBuffer | Uint8Array) => {
+  const u = new Uint8Array(b); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); // potongan kecil agar tidak melampaui batas argumen
+  return btoa(s);
+};
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function hashPassword(pw: string, salt = crypto.getRandomValues(new Uint8Array(16))) {
@@ -35,6 +39,11 @@ const signToken = (env: Env, uid: string) =>
   new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(uid).setIssuedAt().setExpirationTime('7d').sign(secretKey(env));
 
 const vec = (v: number[]) => `[${v.join(',')}]`;
+// Markdown -> teks polos untuk embedding dan konteks AI (gambar menjadi teks alternatifnya).
+const plain = (md: string) => md
+  .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+  .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.|- \[[ x]\])\s+/gm, '').replace(/^\s*([-*_]){3,}\s*$/gm, '')
+  .replace(/(\*\*|__|~~|`{1,3}|\*|_)/g, '').trim();
 async function embed(env: Env, texts: string[]): Promise<number[][]> {
   const r: any = await env.AI.run('@cf/baai/bge-m3', { text: texts });
   return r.data;
@@ -142,7 +151,7 @@ app.get('/notes/:id', auth, async (c) => {
 app.post('/notes', auth, async (c) => {
   const { title, content, subject } = await c.req.json().catch(() => ({}));
   if (!title?.trim() || !content?.trim()) return c.json({ error: 'Judul dan isi catatan wajib diisi.' }, 400);
-  const [e] = await embed(c.env, [`${title}\n${content}`]);
+  const [e] = await embed(c.env, [`${title}\n${plain(content)}`]);
   const uid = c.get('uid');
   const [rows] = await asUser<any[]>(c.env, uid, (s) => [
     s.query(
@@ -156,7 +165,7 @@ app.post('/notes', auth, async (c) => {
 app.put('/notes/:id', auth, async (c) => {
   const { title, content, subject } = await c.req.json().catch(() => ({}));
   if (!title?.trim() || !content?.trim()) return c.json({ error: 'Judul dan isi catatan wajib diisi.' }, 400);
-  const [e] = await embed(c.env, [`${title}\n${content}`]);
+  const [e] = await embed(c.env, [`${title}\n${plain(content)}`]);
   const [rows] = await asUser<any[]>(c.env, c.get('uid'), (s) => [
     s.query(
       `UPDATE notes SET title=$2, content=$3, subject=$4, embedding=$5::vector, updated_at=now() WHERE id=$1 RETURNING ${cols}`,
@@ -176,6 +185,28 @@ app.delete('/notes/:id', auth, async (c) => {
 // Ambang kemiripan minimum. Diukur dari uji: kueri relevan terendah 0,420,
 // kueri tak relevan tertinggi 0,321 (docs/hasil-uji.md). 0,38 ada di celah itu.
 const MIN_SCORE = 0.38;
+
+// ---------- lampiran gambar (disimpan di Neon, dilindungi RLS yang sama) ----------
+const MAX_IMG = 3 * 1024 * 1024;
+app.post('/attachments', auth, async (c) => {
+  const mime = (c.req.header('Content-Type') ?? '').split(';')[0];
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(mime)) return c.json({ error: 'Hanya gambar PNG, JPEG, WebP, atau GIF.' }, 415);
+  const buf = new Uint8Array(await c.req.arrayBuffer());
+  if (!buf.length) return c.json({ error: 'File kosong.' }, 400);
+  if (buf.length > MAX_IMG) return c.json({ error: 'Gambar terlalu besar (maksimal 3 MB).' }, 413);
+  const uid = c.get('uid');
+  const [rows] = await asUser<any[]>(c.env, uid, (s) => [
+    s.query(`INSERT INTO attachments(user_id,mime,size,data) VALUES ($1,$2,$3,decode($4,'base64')) RETURNING id, mime, size`, [uid, mime, buf.length, b64(buf)]),
+  ]);
+  return c.json(rows[0], 201);
+});
+app.get('/attachments/:id', auth, async (c) => {
+  const [rows] = await asUser<any[]>(c.env, c.get('uid'), (s) => [
+    s.query(`SELECT mime, encode(data,'base64') AS data FROM attachments WHERE id = $1`, [c.req.param('id')]),
+  ]);
+  if (!rows.length) return c.json({ error: 'Gambar tidak ditemukan.' }, 404);
+  return new Response(unb64(rows[0].data), { headers: { 'Content-Type': rows[0].mime, 'Cache-Control': 'private, max-age=31536000, immutable' } });
+});
 
 async function searchNotes(env: Env, uid: string, q: string, k: number) {
   const [e] = await embed(env, [q]);
@@ -201,7 +232,7 @@ app.post('/ask', auth, async (c) => {
   const hits = (await searchNotes(c.env, c.get('uid'), question.trim(), 4)).filter((h) => h.score >= MIN_SCORE);
   if (!hits.length)
     return c.json({ answer: 'Aku tidak menemukan catatan yang berkaitan dengan pertanyaan ini. Coba tambahkan catatan tentang topiknya dulu.', sources: [] });
-  const context = hits.map((h, i) => `[${i + 1}] ${h.title}\n${h.content}`).join('\n\n');
+  const context = hits.map((h, i) => `[${i + 1}] ${h.title}\n${plain(h.content)}`).join('\n\n');
   const r: any = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
     messages: [
       {
