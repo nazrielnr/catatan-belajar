@@ -1,6 +1,7 @@
 // Progressive blur ala iOS: beberapa lapisan backdrop-filter dengan radius makin besar,
 // masing-masing dibatasi mask-image gradien, sehingga blur menguat bertahap ke tepi layar.
-const BLURS = [0.5, 1, 2, 4, 8, 16];
+// 3 lapisan (bukan 6): hasil visual hampir sama, beban GPU/CPU jauh lebih kecil (lihat docs/hasil-perf.md).
+const BLURS = [1.5, 5, 14];
 export function ProgressiveBlur({ edge, size }: { edge: 'top' | 'bottom'; size: string }) {
   const n = BLURS.length;
   const dir = edge === 'bottom' ? 'to bottom' : 'to top';

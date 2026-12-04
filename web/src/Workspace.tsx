@@ -195,7 +195,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
           {tab === 'account' && settings}
         </div>
         <ProgressiveBlur edge="top" size="calc(var(--sat) + 10px)" />
-        <ProgressiveBlur edge="bottom" size="calc(var(--sab) + 120px)" />
+        <ProgressiveBlur edge="bottom" size="calc(var(--sab) + 96px)" />
         {tab === 'notes' && selected === null && <button className={`fab glass ${compact ? 'compact' : ''}`} onClick={compose} aria-label="Tulis catatan baru"><Plus /></button>}
         <nav className={`tabbar glass ${compact ? 'compact' : ''} ${selected !== null ? 'hide' : ''}`} aria-label="Navigasi utama" inert={selected !== null ? true : undefined}>
           <span className="pill" style={{ transform: `translateX(${tabs.findIndex(([t]) => t === tab) * 100}%)` }} aria-hidden="true" />

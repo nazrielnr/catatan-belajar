@@ -118,9 +118,9 @@ li + li > .row::before { left: 16px; }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--card) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } .pblur i { display: none; } }
 
 /* progressive blur: lapisan bertumpuk, makin ke tepi makin buram */
-.pblur { position: absolute; left: 0; right: 0; z-index: 8; pointer-events: none; }
+.pblur { position: absolute; left: 0; right: 0; z-index: 8; pointer-events: none; contain: strict; }
 .pblur.top { top: 0; } .pblur.bottom { bottom: 0; }
-.pblur i, .pblur b { position: absolute; inset: 0; }
+.pblur i, .pblur b { position: absolute; inset: 0; will-change: backdrop-filter; }
 .pblur.top b { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 70%, transparent), transparent); }
 .pblur.bottom b { background: linear-gradient(to top, color-mix(in srgb, var(--bg) 85%, transparent), transparent); }
 
