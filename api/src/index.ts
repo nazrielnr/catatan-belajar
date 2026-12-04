@@ -7,6 +7,8 @@ type Env = {
   DATABASE_URL: string;
   JWT_SECRET: string;
   ALLOWED_ORIGINS: string;
+  CF_ACCOUNT_ID?: string;
+  CF_ANALYTICS_TOKEN?: string; // secret, izin baca Account Analytics saja
   AI: Ai;
 };
 type Vars = { uid: string };
@@ -226,7 +228,63 @@ app.get('/metrics', async (c) => {
     SELECT method, route, count(*)::int AS requests, round(avg(duration_ms)::numeric,1)::float AS avg_ms
     FROM request_log WHERE service=${SERVICE} AND ts > now() - make_interval(mins => ${minutes})
     GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10`;
-  return c.json({ service: SERVICE, window_minutes: minutes, units: { rate: 'permintaan/menit', latency: 'ms' }, series, routes });
+  const cpu = await cpuSeries(c.env, minutes);
+  return c.json({
+    service: SERVICE, window_minutes: minutes,
+    units: { rate: 'permintaan/menit', latency: 'ms', cpu: 'ms (waktu CPU per permintaan)' },
+    series, routes, cpu,
+    memory: { available: false, note: 'Cloudflare Workers tidak menyediakan metrik pemakaian RAM (hanya batas 128 MB per isolate).' },
+  });
+});
+
+// Waktu CPU per invocation dari Cloudflare GraphQL Analytics (satuan asli: mikrodetik, dikonversi ke ms).
+async function cpuSeries(env: Env, minutes: number) {
+  if (!env.CF_ANALYTICS_TOKEN || !env.CF_ACCOUNT_ID) return { available: false, reason: 'token analytics belum dipasang', points: [] };
+  const now = new Date(), from = new Date(now.getTime() - minutes * 60000);
+  const query = `query($a:String!,$s:String!,$f:Time!,$t:Time!){viewer{accounts(filter:{accountTag:$a}){
+    workersInvocationsAdaptive(limit:1000,filter:{scriptName:$s,datetime_geq:$f,datetime_leq:$t},orderBy:[datetimeFiveMinutes_ASC]){
+      dimensions{datetimeFiveMinutes} sum{requests} quantiles{cpuTimeP50 cpuTimeP99}}}}}`;
+  try {
+    const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables: { a: env.CF_ACCOUNT_ID, s: SERVICE, f: from.toISOString(), t: now.toISOString() } }),
+    });
+    const j: any = await r.json();
+    const rows = j?.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive;
+    if (!rows) return { available: false, reason: 'analytics tidak dapat dibaca', points: [] };
+    return {
+      available: true, source: 'Cloudflare GraphQL Analytics (workersInvocationsAdaptive)', resolution: '5 menit',
+      points: rows.map((x: any) => ({
+        t: x.dimensions.datetimeFiveMinutes, requests: x.sum.requests,
+        cpu_p50_ms: +(x.quantiles.cpuTimeP50 / 1000).toFixed(2), cpu_p99_ms: +(x.quantiles.cpuTimeP99 / 1000).toFixed(2),
+      })),
+    };
+  } catch { return { available: false, reason: 'analytics tidak dapat dihubungi', points: [] }; }
+}
+
+// Format teks Prometheus (untuk scrape/Grafana). Semua metrik dari request_log.
+app.get('/metrics/prometheus', async (c) => {
+  const sql = neon(c.env.DATABASE_URL);
+  const byRoute = await sql`
+    SELECT method, route, status, count(*)::int AS n FROM request_log WHERE service=${SERVICE} GROUP BY 1,2,3`;
+  const recent = await sql`
+    SELECT count(*)::int AS n, coalesce(round(avg(duration_ms)::numeric,1),0)::float AS avg_ms,
+      coalesce(round((percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms))::numeric,1),0)::float AS p95_ms
+    FROM request_log WHERE service=${SERVICE} AND ts > now() - interval '1 minute'`;
+  const L = [
+    '# HELP catatan_http_requests_total Jumlah permintaan HTTP sejak pencatatan dimulai (permintaan).',
+    '# TYPE catatan_http_requests_total counter',
+    ...byRoute.map((r) => `catatan_http_requests_total{service="${SERVICE}",method="${r.method}",route="${r.route}",status="${r.status}"} ${r.n}`),
+    '# HELP catatan_http_requests_last_minute Laju permintaan 1 menit terakhir (permintaan/menit).',
+    '# TYPE catatan_http_requests_last_minute gauge',
+    `catatan_http_requests_last_minute{service="${SERVICE}"} ${recent[0].n}`,
+    '# HELP catatan_http_duration_ms Waktu respons 1 menit terakhir (milidetik).',
+    '# TYPE catatan_http_duration_ms gauge',
+    `catatan_http_duration_ms{service="${SERVICE}",stat="avg"} ${recent[0].avg_ms}`,
+    `catatan_http_duration_ms{service="${SERVICE}",stat="p95"} ${recent[0].p95_ms}`,
+  ];
+  return c.text(L.join('\n') + '\n', 200, { 'Content-Type': 'text/plain; version=0.0.4' });
 });
 
 export default app;

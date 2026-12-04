@@ -5,5 +5,5 @@
   "compatibility_flags": ["nodejs_compat"],
   "ai": { "binding": "AI" },
   "observability": { "enabled": true },
-  "vars": { "ALLOWED_ORIGINS": "http://localhost:5173,https://catatan-belajar-web.vercel.app,https://catatan-belajar-o021wbwax-nazriel-nurs-projects.vercel.app" }
+  "vars": { "CF_ACCOUNT_ID": "0953d934f15fafd15625f7a7db02eb8b", "ALLOWED_ORIGINS": "http://localhost:5173,https://catatan-belajar-web.vercel.app,https://catatan-belajar-o021wbwax-nazriel-nurs-projects.vercel.app" }
 }
