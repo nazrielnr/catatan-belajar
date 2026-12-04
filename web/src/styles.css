@@ -656,3 +656,13 @@ html, body { overflow: clip; overscroll-behavior: none; }
 .nav .ico { width: 30px; }
 .nav .brand .logo { gap: 12px; }
 .nav .ico { place-items: center start; }
+/* Baris aktif: sorotan selebar kolom (tanpa inset) sehingga teksnya tetap lurus dengan judul dan label */
+.listpane .group, .listpane .list-group { margin-inline: 0; }
+.listpane .row { padding-inline: 24px; border-radius: 0; }
+/* Konten daftar tidak terlalu jauh di bawah header */
+.listpane .gh { margin-top: -12px; padding-top: 4px; padding-bottom: 6px; }
+.nav .gh { padding-top: 12px; }
+.nav .brand { padding-bottom: 6px; }
+/* Baris aktif kembali membulat; teks tetap di x = 24 px (margin 10 + padding 14) */
+.listpane .group, .listpane .list-group { margin-inline: 10px; }
+.listpane .row { padding-inline: 14px; border-radius: 12px; }
