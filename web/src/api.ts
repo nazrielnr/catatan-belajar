@@ -47,4 +47,6 @@ export type Metrics = {
   service: string; window_minutes: number; units: { rate: string; latency: string };
   series: { t: string; requests: number; avg_ms: number; p95_ms: number; errors: number }[];
   routes: { method: string; route: string; requests: number; avg_ms: number }[];
+  cpu: { available: boolean; reason?: string; resolution?: string; points: { t: string; requests: number; cpu_p50_ms: number; cpu_p99_ms: number }[] };
+  memory: { available: boolean; note: string };
 };
