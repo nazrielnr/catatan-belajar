@@ -226,6 +226,24 @@ app.post('/search', auth, async (c) => {
   return c.json((await searchNotes(c.env, c.get('uid'), query.trim(), 6)).filter((h) => h.score >= MIN_SCORE));
 });
 
+// Judul percakapan yang dibuat AI (singkat). Klien memakai pertanyaan pertama sebagai cadangan bila gagal.
+app.post('/title', auth, async (c) => {
+  const { question, answer } = await c.req.json().catch(() => ({} as any));
+  const q = String(question ?? '').trim().slice(0, 300), a = String(answer ?? '').trim().slice(0, 400);
+  if (!q) return c.json({ error: 'Pertanyaan kosong.' }, 400);
+  const r: any = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+    messages: [
+      { role: 'system', content: 'Buat judul percakapan yang sangat singkat (2 sampai 5 kata, bahasa Indonesia) dari pertanyaan dan jawaban berikut. Balas HANYA judulnya: tanpa tanda kutip, tanpa titik, tanpa awalan seperti "Judul:".' },
+      { role: 'user', content: `Pertanyaan: ${q}${a ? `\nJawaban: ${a}` : ''}` },
+    ],
+    max_tokens: 24,
+  });
+  const raw = String(r?.response ?? r?.choices?.[0]?.message?.content ?? '');
+  const title = raw.split('\n')[0].replace(/^(judul\s*:)/i, '').replace(/[*_`#"“”'‘’]/g, '').replace(/[.!?:;,\s]+$/g, '').trim().slice(0, 60);
+  if (!title) return c.json({ error: 'Judul tidak bisa dibuat.' }, 502);
+  return c.json({ title });
+});
+
 // Baca gambar lampiran dengan model visi; hasilnya (teks) dipakai sebagai konteks tambahan.
 // llava dihentikan Cloudflare (2026-11-20), jadi dicoba beberapa model multimodal secara berurutan.
 const VISION_PROMPT = 'Describe this image in detail. Transcribe any visible text exactly. Mention diagrams, formulas, and labels.';
