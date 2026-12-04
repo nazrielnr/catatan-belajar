@@ -90,6 +90,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   const searchRef = useRef<HTMLInputElement>(null);
   const [accountView, setAccountView] = useState<'profile' | 'settings'>('profile');
   const [focusSig, setFocusSig] = useState(0);
+  const [dbg, setDbg] = useState('');
   const [kb, setKb] = useState(false); // keyboard layar tampil (kolom teks sedang difokus)
   const [compact, setCompact] = useState(false); // tab bar mengecil saat digulir ke bawah
   const lastY = useRef(0);
@@ -116,7 +117,8 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
     const on = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); setKb(true); } };
     const off = () => { clearTimeout(t); t = window.setTimeout(() => setKb(typing(document.activeElement)), 120); };
     const vv = window.visualViewport;
-    const size = () => { const h = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; document.documentElement.style.setProperty('--kb', h + 'px'); if (h > 120) setKb(true); };
+    const debug = new URLSearchParams(location.search).has('debug');
+    const size = () => { const h = vv ? Math.max(0, document.documentElement.clientHeight - vv.height - vv.offsetTop) : 0; if (debug) { const sh = document.querySelector('.shell') as HTMLElement | null; setDbg(`inner ${innerHeight} client ${document.documentElement.clientHeight}\nvv ${Math.round(vv?.height ?? 0)} top ${Math.round(vv?.offsetTop ?? 0)}\nshell ${Math.round(sh?.getBoundingClientRect().height ?? 0)} scrollTop ${sh?.scrollTop ?? 0}\nkb ${Math.round(h)} sab ${getComputedStyle(document.documentElement).getPropertyValue('--sab')}`); } document.documentElement.style.setProperty('--kb', h + 'px'); if (h > 120) setKb(true); };
     document.addEventListener('focusin', on); document.addEventListener('focusout', off);
     vv?.addEventListener('resize', size); vv?.addEventListener('scroll', size); size();
     return () => { document.removeEventListener('focusin', on); document.removeEventListener('focusout', off); vv?.removeEventListener('resize', size); vv?.removeEventListener('scroll', size); document.documentElement.style.removeProperty('--kb'); clearTimeout(t); };
@@ -197,6 +199,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
     const tabs: [Tab, string, ReactNode][] = [['notes', 'Catatan', <Notes />], ['ask', 'Tanya', <Sparkle />], ['account', 'Akun', <Gear />]];
     return (
       <div className={`shell phone ${kb ? 'kb' : ''}`}>
+        {dbg && <div className="kbdebug">{dbg}</div>}
         {banner}
         <div className="tabview" inert={selected !== null ? true : undefined}
           onScrollCapture={(e) => { const y = (e.target as HTMLElement).scrollTop; if (Math.abs(y - lastY.current) < 12) return; setCompact(y > lastY.current && y > 60); lastY.current = y; }}>
