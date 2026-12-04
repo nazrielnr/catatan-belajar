@@ -17,11 +17,20 @@ export default function App() {
 
   useEffect(() => {
     if (!getToken()) return;
-    api.me().then(setUser).catch(() => setToken(null)).finally(() => setChecking(false));
+    api.me().then(setUser).catch((e) => {
+      // Offline: tetap masuk memakai salinan profil terakhir; token salah/kedaluwarsa: keluar.
+      if (e.status === 0) {
+        try { const u = JSON.parse(localStorage.getItem('cb.user') ?? 'null'); if (u) return setUser(u); } catch { /* abaikan */ }
+      }
+      setToken(null);
+    }).finally(() => setChecking(false));
   }, []);
 
+  const auth = (t: string, u: User) => { setToken(t); localStorage.setItem('cb.user', JSON.stringify(u)); setUser(u); };
+  const logout = () => { setToken(null); localStorage.removeItem('cb.user'); localStorage.removeItem('cb.notes'); setUser(null); };
+
   if (hash === '#/monitor') return <Monitor />;
-  if (checking) return <div className="boot" role="status">Memuat catatanmu…</div>;
-  if (!user) return <Login onAuth={(t, u) => { setToken(t); setUser(u); }} />;
-  return <Workspace user={user} onLogout={() => { setToken(null); setUser(null); }} />;
+  if (checking) return <div className="boot" role="status"><span className="spinner" aria-hidden="true" />Memuat catatanmu…</div>;
+  if (!user) return <Login onAuth={auth} />;
+  return <Workspace user={user} onLogout={logout} />;
 }

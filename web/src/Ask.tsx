@@ -1,58 +1,70 @@
-import { useState, type FormEvent, Fragment } from 'react';
+import { useEffect, useRef, useState, type FormEvent, Fragment } from 'react';
 import { api, type Answer } from './api';
+import { Send } from './icons';
 
-export default function Ask({ onOpen }: { onOpen: (id: string) => void }) {
+export type Turn = { q: string; a?: Answer; error?: string };
+const IDEAS = ['Apa hasil dari fotosintesis?', 'Jelaskan hukum Newton', 'Ringkas catatan terakhirku'];
+
+export default function Ask({ thread, setThread, onOpen }: { thread: Turn[]; setThread: (f: (t: Turn[]) => Turn[]) => void; onOpen: (id: string) => void }) {
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [res, setRes] = useState<(Answer & { q: string }) | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [thread, busy]);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!question.trim()) return;
-    setBusy(true); setError('');
-    try { setRes({ ...(await api.ask(question)), q: question }); }
-    catch (err) { setError((err as Error).message); }
-    finally { setBusy(false); }
+  async function ask(text: string) {
+    const q = text.trim();
+    if (!q || busy) return;
+    setQuestion(''); setBusy(true);
+    setThread((t) => [...t, { q }]);
+    try {
+      const a = await api.ask(q);
+      setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, a } : x)));
+    } catch (e) {
+      setThread((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: (e as Error).message } : x)));
+    } finally { setBusy(false); }
   }
-
-  // Ubah penanda [1] di jawaban menjadi tautan ke catatan sumbernya.
-  const parts = res ? res.answer.split(/(\[\d+\])/g) : [];
+  const submit = (e: FormEvent) => { e.preventDefault(); ask(question); };
 
   return (
     <div className="ask">
-      <h2>Tanya catatanmu</h2>
-      <p className="muted">Jawabannya hanya diambil dari catatan yang kamu tulis sendiri.</p>
-      <form onSubmit={submit}>
+      <div className="ask-scroll">
+        {thread.length === 0 && (
+          <div className="ask-empty">
+            <h2>Tanya Catatan</h2>
+            <p>Jawabannya hanya diambil dari catatan yang kamu tulis sendiri, lengkap dengan sumbernya.</p>
+            <div className="chips">{IDEAS.map((s) => <button key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}</div>
+          </div>
+        )}
+        {thread.map((t, i) => {
+          const parts = t.a ? t.a.answer.split(/(\[\d+\])/g) : [];
+          return (
+            <Fragment key={i}>
+              <div className="bubble me">{t.q}</div>
+              {t.error ? <div className="bubble bot err" role="alert">{t.error}</div>
+                : t.a ? (
+                  <div className="bubble bot">
+                    <p>{parts.map((p, j) => {
+                      const m = p.match(/^\[(\d+)\]$/);
+                      const src = m && t.a!.sources[Number(m[1]) - 1];
+                      return src ? <button key={j} className="cite" onClick={() => onOpen(src.id)} title={src.title}>{m![1]}</button> : <Fragment key={j}>{p}</Fragment>;
+                    })}</p>
+                    {t.a.sources.length > 0 && (
+                      <ul className="srcs">{t.a.sources.map((s, j) => (
+                        <li key={s.id}><button className="src" onClick={() => onOpen(s.id)}><b>{j + 1}</b>{s.title}<small>{Math.round(s.score * 100)}%</small></button></li>
+                      ))}</ul>
+                    )}
+                  </div>
+                ) : <div className="bubble bot" aria-live="polite"><span className="dots" aria-label="Membaca catatanmu"><i /><i /><i /></span></div>}
+            </Fragment>
+          );
+        })}
+        <div ref={end} />
+      </div>
+      <form className="composer" onSubmit={submit}>
         <label className="sr" htmlFor="question">Pertanyaan</label>
-        <textarea id="question" className="question" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Contoh: apa hasil dari fotosintesis?" />
-        <div className="bar"><button className="primary" disabled={busy || !question.trim()}>{busy ? 'Membaca catatanmu…' : 'Tanya'}</button></div>
+        <input id="question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Tanya sesuatu dari catatanmu" autoComplete="off" enterKeyHint="send" />
+        <button className="send" disabled={busy || !question.trim()} aria-label="Kirim pertanyaan"><Send /></button>
       </form>
-      <p className="error" role="alert">{error}</p>
-
-      {res && (
-        <section className="answer" aria-live="polite">
-          <p className="answer-q">{res.q}</p>
-          <p className="answer-body">
-            {parts.map((p, i) => {
-              const m = p.match(/^\[(\d+)\]$/);
-              const src = m && res.sources[Number(m[1]) - 1];
-              return src ? <button key={i} className="cite" onClick={() => onOpen(src.id)} title={src.title}>{m![1]}</button> : <Fragment key={i}>{p}</Fragment>;
-            })}
-          </p>
-          {res.sources.length > 0 && (
-            <>
-              <h3>Diambil dari</h3>
-              <ol className="sources">
-                {res.sources.map((s) => (
-                  <li key={s.id}><button className="link" onClick={() => onOpen(s.id)}>{s.title}</button> <span className="muted">cocok {Math.round(s.score * 100)}%</span></li>
-                ))}
-              </ol>
-            </>
-          )}
-        </section>
-      )}
     </div>
   );
 }

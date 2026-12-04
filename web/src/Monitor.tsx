@@ -12,7 +12,7 @@ function Chart({ data, field, unit, color }: { data: { t: string; [k: string]: a
   const y = (v: number) => H - 22 - (v / max) * (H - 36);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Grafik ${field} dalam ${unit}`} className="chart">
-      <line x1={P} x2={W - 8} y1={H - 22} y2={H - 22} stroke="#C9D6E6" />
+      <line x1={P} x2={W - 8} y1={H - 22} y2={H - 22} />
       <text x={4} y={14} className="axis">{Math.round(max / 1.2)} {unit}</text>
       <text x={4} y={H - 24} className="axis">0</text>
       {data.length > 0 && <text x={P} y={H - 6} className="axis">{new Date(data[0].t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</text>}
@@ -55,12 +55,12 @@ export default function Monitor() {
             <div><dt>Rata-rata waktu respons</dt><dd>{avg.toFixed(0)}<small> ms</small></dd></div>
             <div><dt>Galat server (status 5xx)</dt><dd>{errs}<small> permintaan</small></dd></div>
           </dl>
-          <section><h2>Laju permintaan <span className="muted">(permintaan per menit)</span></h2><Chart data={m.series} field="requests" unit="permintaan/menit" color="#1E3A9E" /></section>
-          <section><h2>Waktu respons p95 <span className="muted">(milidetik, per menit)</span></h2><Chart data={m.series} field="p95_ms" unit="ms" color="#B3263A" /></section>
+          <section><h2>Laju permintaan <span className="muted">(permintaan per menit)</span></h2><Chart data={m.series} field="requests" unit="permintaan/menit" color="#0A84FF" /></section>
+          <section><h2>Waktu respons p95 <span className="muted">(milidetik, per menit)</span></h2><Chart data={m.series} field="p95_ms" unit="ms" color="#FF453A" /></section>
           <section>
             <h2>Waktu CPU p99 <span className="muted">(milidetik per permintaan, resolusi 5 menit)</span></h2>
             {m.cpu.available && m.cpu.points.length > 0
-              ? <Chart data={m.cpu.points} field="cpu_p99_ms" unit="ms CPU" color="#2F6F4E" />
+              ? <Chart data={m.cpu.points} field="cpu_p99_ms" unit="ms CPU" color="#30D158" />
               : <p className="muted">Data CPU belum tersedia{m.cpu.reason ? ` (${m.cpu.reason})` : ''}.</p>}
             <p className="muted">RAM: {m.memory.note}</p>
           </section>
