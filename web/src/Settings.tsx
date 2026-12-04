@@ -67,7 +67,7 @@ export default function Settings({ view = 'all', user, count, standalone, canIns
       </div>
 
       <div className="group gap"><button className="row red center" onClick={() => setSheet(true)}><span className="ico"><Out /></span>Keluar</button></div>
-      <p className="foot center">Catatan Belajar 2.0</p>
+      <p className="foot center">Catatan 2.0</p>
       </>}
 
       {sheet && (

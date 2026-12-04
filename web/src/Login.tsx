@@ -23,7 +23,7 @@ export default function Login({ onAuth }: { onAuth: (token: string, user: User) 
   return (
     <main className="login">
       <div className="login-card">
-        <h1><Logo size={34} intro /></h1>
+        <h1><Logo size={26} intro /></h1>
         <p className="lede">Tulis catatan kuliah, cari berdasarkan artinya, lalu tanya balik ke catatanmu sendiri.</p>
 
         <div className="segmented" role="tablist" aria-label="Masuk atau daftar">

@@ -58,7 +58,7 @@ function SearchHeader({ title, q, setQ, onCompose, signal, inputRef }: { title: 
     <div className={`headrow phead ${show ? 'open' : ''}`}>
       <ProgressiveBlur edge="top" size="calc(100% + 22px)" layers={HEAD_BLUR} />
       <h1 className="large">{title}</h1>
-      {onCompose && <button className="icon-btn round solid" onClick={onCompose} aria-label="Tulis catatan baru" title="Catatan baru (N)" tabIndex={show ? -1 : 0}><Compose /></button>}
+      {onCompose && <button className="icon-btn round solid" onClick={onCompose} aria-label="Tulis catatan baru" title="Catatan baru" tabIndex={show ? -1 : 0}><Compose /></button>}
       <form className="sfield" role="search" onSubmit={(e) => e.preventDefault()}>
         <button type="button" className="sbtn" aria-label="Cari berdasarkan arti" aria-expanded={show} onClick={() => (show ? inputRef.current?.focus() : openIt())}><Search size={20} /></button>
         <label className="sr" htmlFor="q">Cari berdasarkan arti</label>
@@ -237,7 +237,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
       {banner}
       {layout === 'desktop' ? (
         <nav className="nav side" aria-label="Navigasi utama">
-          <div className="brand"><Logo size={30} intro /></div>
+          <div className="brand"><Logo size={19} intro /></div>
           <div className="scroll">
             <h2 className="gh">Catatan</h2>
             <div className="group list-group">
@@ -254,11 +254,10 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
             </button>
             <button className={`gear-btn ${tab === 'account' && accountView === 'settings' ? 'sel' : ''}`} onClick={() => goAccount('settings')} aria-label="Pengaturan" title="Pengaturan"><Gear /></button>
           </div>
-          <p className="keys"><kbd>N</kbd> catatan baru · <kbd>/</kbd> cari</p>
         </nav>
       ) : (
         <nav className="nav rail" aria-label="Navigasi utama">
-          <div className="rail-logo"><Logo size={40} expanded={false} /></div>
+          <div className="rail-logo"><Logo size={20} expanded={false} /></div>
           {([['notes', 'Catatan', <Notes />], ['ask', 'Tanya', <Sparkle />]] as [Tab, string, ReactNode][]).map(([t, l, i]) => (
             <button key={t} className={`rail-btn ${tab === t ? 'on' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => go(t)}>{i}<span>{l}</span></button>
           ))}

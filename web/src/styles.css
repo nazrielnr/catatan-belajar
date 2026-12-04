@@ -617,3 +617,35 @@ html, body { overflow: clip; overscroll-behavior: none; }
 .fab { box-shadow: 0 6px 16px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.08); }
 .pill { background: rgba(120,120,128,.16); box-shadow: none; }
 .nav { box-shadow: 0 4px 18px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.6); }
+
+/* Logo: lencana bundar + nama, ukuran teks sama dengan judul header lain */
+.logo { gap: .5em; color: var(--ink); }
+.mark { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); color: var(--bg); }
+.logo-rest { padding-left: 0; }
+.logo-rest b { font-weight: 760; letter-spacing: -.03em; }
+.logo.expanded .logo-rest { max-width: 6em; }
+.brand { padding: 22px 22px 12px; }
+
+/* ---- Perataan kiri yang konsisten ---- */
+/* Sidebar: logo, judul grup, ikon baris, dan avatar semuanya mulai di x = 34 px dari tepi layar */
+.nav .brand { padding: 22px 12px 12px 24px; }
+.nav .gh { padding-left: 12px; }
+.nav .row { padding-left: 12px; padding-right: 12px; }
+.sidefoot { margin: 0 0 2px; padding: 10px 17px; }
+.nav .ico { width: 22px; height: 22px; }
+/* Kolom daftar catatan: judul, label tanggal/folder, dan teks baris sejajar di x = 24 px dari kolom */
+.listpane .scroll { padding-inline: 0; --hpad: 24px; }
+.listpane .phead { margin-inline: 0; padding-inline: 24px 16px; }
+.listpane .gh { padding-left: 24px; }
+.listpane .group, .listpane .list-group { margin-inline: 10px; }
+.listpane .row { padding-inline: 14px; border-radius: 10px; }
+.listpane .notes .row { padding-block: 11px; }
+.listpane .row.sel { background: var(--sel); }
+.listpane .sfield { right: 16px; }
+.listpane .headrow.open .sfield { width: calc(100% - 40px); right: 16px; }
+.listpane .status, .listpane .chips { padding-inline: 24px; }
+/* Judul Tanya Catatan sejajar tinggi dengan judul daftar */
+.wide .askhead { padding-top: 14px; }
+.wide .ask-empty { margin-top: 12vh; }
+.wide .ask-empty h2 { font-size: 26px; }
+.listpane .fchips { margin: 0; padding-inline: 24px; }
