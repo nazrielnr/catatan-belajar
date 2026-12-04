@@ -574,3 +574,13 @@ kbd { font: inherit; font-size: 11px; background: var(--card); border-radius: 4p
 .askbox.glass { --glass: rgba(255,255,255,.82); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .askbox.glass { --glass: rgba(44,44,46,.78); } }
 :root[data-theme=dark] .askbox.glass { --glass: rgba(44,44,46,.78); }
+
+
+/* ---------- Keyboard layar (ponsel): hanya input yang tampil ---------- */
+.phone.kb .tabbar { transform: translate(-50%, 160%); opacity: 0; pointer-events: none; }
+.phone.kb .fab { opacity: 0; transform: scale(.6); pointer-events: none; }
+.phone.kb .pblur.bottom { opacity: 0; }
+.phone.kb .askwrap { padding-bottom: 0; }
+.phone .composer { transition: bottom .25s var(--ease); }
+.phone.kb .composer { bottom: calc(8px + var(--kb, 0px)); }
+.phone.kb .ask-scroll { padding-bottom: calc(90px + var(--kb, 0px)); }

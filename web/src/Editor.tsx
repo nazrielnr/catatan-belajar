@@ -55,14 +55,6 @@ export default function Editor({ note, subjects, defaultSubject, onSaved, onDele
     return () => { document.removeEventListener('visibilitychange', flush); removeEventListener('online', save); save(); };
   }, [save]);
 
-  // Bilah format di atas keyboard layar: ikuti visualViewport.
-  useEffect(() => {
-    const vv = window.visualViewport; if (!vv) return;
-    const f = () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px');
-    vv.addEventListener('resize', f); vv.addEventListener('scroll', f); f();
-    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); document.documentElement.style.removeProperty('--kb'); };
-  }, []);
-
   async function del() {
     setSheet(false);
     if (!idRef.current) { dirty.current = false; return onDeleted(); }

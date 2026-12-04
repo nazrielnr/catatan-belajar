@@ -90,6 +90,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   const searchRef = useRef<HTMLInputElement>(null);
   const [accountView, setAccountView] = useState<'profile' | 'settings'>('profile');
   const [focusSig, setFocusSig] = useState(0);
+  const [kb, setKb] = useState(false); // keyboard layar tampil (kolom teks sedang difokus)
   const [compact, setCompact] = useState(false); // tab bar mengecil saat digulir ke bawah
   const lastY = useRef(0);
 
@@ -105,6 +106,21 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
     addEventListener('online', on); addEventListener('offline', off); addEventListener('beforeinstallprompt', bip);
     return () => { removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('beforeinstallprompt', bip); };
   }, [load]);
+
+  // Keyboard layar (ponsel): sembunyikan navigasi, biarkan hanya input yang tampil. Tinggi keyboard juga
+  // dipakai untuk menempelkan composer/bilah format di atasnya pada browser yang tidak mengecilkan layar.
+  useEffect(() => {
+    if (!phone) { setKb(false); return; }
+    let t = 0;
+    const typing = (e: EventTarget | null) => { const el = e as HTMLElement | null; return !!el && ((/^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio|file|button|submit)$/.test((el as HTMLInputElement).type)) || el.isContentEditable); };
+    const on = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); setKb(true); } };
+    const off = () => { clearTimeout(t); t = window.setTimeout(() => setKb(typing(document.activeElement)), 120); };
+    const vv = window.visualViewport;
+    const size = () => { const h = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; document.documentElement.style.setProperty('--kb', h + 'px'); if (h > 120) setKb(true); };
+    document.addEventListener('focusin', on); document.addEventListener('focusout', off);
+    vv?.addEventListener('resize', size); vv?.addEventListener('scroll', size); size();
+    return () => { document.removeEventListener('focusin', on); document.removeEventListener('focusout', off); vv?.removeEventListener('resize', size); vv?.removeEventListener('scroll', size); document.documentElement.style.removeProperty('--kb'); clearTimeout(t); };
+  }, [phone]);
 
   // Ponsel: editor tampil sebagai layar yang di-push; tombol/gestur kembali menutupnya.
   useEffect(() => { const pop = () => setSelected(null); addEventListener('popstate', pop); return () => removeEventListener('popstate', pop); }, []);
@@ -180,7 +196,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   if (phone) {
     const tabs: [Tab, string, ReactNode][] = [['notes', 'Catatan', <Notes />], ['ask', 'Tanya', <Sparkle />], ['account', 'Akun', <Gear />]];
     return (
-      <div className="shell phone">
+      <div className={`shell phone ${kb ? 'kb' : ''}`}>
         {banner}
         <div className="tabview" inert={selected !== null ? true : undefined}
           onScrollCapture={(e) => { const y = (e.target as HTMLElement).scrollTop; if (Math.abs(y - lastY.current) < 12) return; setCompact(y > lastY.current && y > 60); lastY.current = y; }}>
