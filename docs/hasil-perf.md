@@ -20,3 +20,11 @@ Lighthouse hanya mencapai halaman login. Progressive blur dan transisi ada di la
 | **Progressive blur 3 lapisan, tinggi 96 px (sekarang)** | **16,8 ms** | **0 / 81** | **3 / 152** |
 
 Catatan: render software membesarkan biaya `backdrop-filter` dibanding GPU sungguhan, jadi angka ini batas atas. Perlu dicek di perangkat nyata.
+
+## Setelah header sticky + progressive blur (judul Catatan, Tanya, Akun, bilah editor)
+Ukur ulang dengan skrip yang sama: scroll daftar 24 catatan, naik-turun, CPU 4x.
+
+| Konfigurasi | Scroll p95 | Frame lambat saat scroll | Pindah tab frame lambat |
+|---|---|---|---|
+| Blur header (2 lapisan) + blur bawah (3 lapisan) | 16,8 ms | 0 / 81 | 4 / 152 |
+| Tanpa blur | 16,7 ms | 0 / 81 | 3 / 152 |
