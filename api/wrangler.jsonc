@@ -5,5 +5,5 @@
   "compatibility_flags": ["nodejs_compat"],
   "ai": { "binding": "AI" },
   "observability": { "enabled": true },
-  "vars": { "ALLOWED_ORIGINS": "http://localhost:5173" }
+  "vars": { "ALLOWED_ORIGINS": "http://localhost:5173,https://catatan-belajar-web.vercel.app,https://catatan-belajar-o021wbwax-nazriel-nurs-projects.vercel.app" }
 }
