@@ -12,7 +12,7 @@ export function ProgressiveBlur({ edge, size, layers = BLURS }: { edge: 'top' | 
       {BL.map((b, i) => {
         const stops = [`transparent ${pct(i)}`, `#000 ${pct(i + 1)}`, ...(i < n - 1 ? [`#000 ${pct(i + 2)}`, `transparent ${pct(i + 3)}`] : [])].join(', ');
         const mask = `linear-gradient(${dir}, ${stops})`;
-        return <i key={b} style={{ backdropFilter: `blur(${b}px) saturate(1.2)`, WebkitBackdropFilter: `blur(${b}px) saturate(1.2)`, maskImage: mask, WebkitMaskImage: mask }} />;
+        return <i key={b} style={{ backdropFilter: `blur(${b}px)`, WebkitBackdropFilter: `blur(${b}px)`, maskImage: mask, WebkitMaskImage: mask }} />;
       })}
       <b />
     </div>
