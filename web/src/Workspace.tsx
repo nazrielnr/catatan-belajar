@@ -89,24 +89,20 @@ function ListHeader({ q, setQ, onCompose, composeLabel, composeIcon, signal, inp
   return (
     <div className={`lhead phead ${show ? 'open' : ''}`}>
       <ProgressiveBlur edge="top" size="calc(100% + 22px)" layers={HEAD_BLUR} />
-      {show ? (
-        <form className="lsearch" role="search" onSubmit={(e) => e.preventDefault()}>
-          <Search size={18} />
+      <div className="lrow">
+        <button className="icon-btn round solid" onClick={onCompose} aria-label={composeLabel} title={composeLabel}>{composeIcon}</button>
+        <form className={`lsf ${show ? 'open' : ''}`} role="search" onSubmit={(e) => e.preventDefault()}>
+          <button type="button" className="lsf-btn" aria-label={placeholder} aria-expanded={show} title={placeholder} onClick={() => (show ? inputRef.current?.focus() : openIt())}><Search size={20} /></button>
           <label className="sr" htmlFor="q">{placeholder}</label>
-          <input id="q" ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && close()} placeholder={placeholder} enterKeyHint="search" />
-          <button type="button" className="scancel" onClick={close} aria-label="Tutup pencarian"><Close /></button>
+          <input id="q" ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && close()} placeholder={placeholder} enterKeyHint="search" tabIndex={show ? 0 : -1} />
+          <button type="button" className="scancel" onClick={close} tabIndex={show ? 0 : -1} aria-label="Tutup pencarian"><Close /></button>
         </form>
-      ) : (
-        <div className="lrow">
-          <button className="icon-btn round solid" onClick={onCompose} aria-label={composeLabel} title={composeLabel}>{composeIcon}</button>
-          <button className="icon-btn round" onClick={openIt} aria-label={placeholder} title={placeholder}><Search size={20} /></button>
-          <span className="grow" />
-          <div className="menu-wrap" onPointerDown={(e) => e.stopPropagation()}>
-            <button className="icon-btn round" onClick={() => setPop((v) => !v)} aria-haspopup="menu" aria-expanded={pop} aria-label="Menu" title="Menu"><More /></button>
-            {pop && <div className="pop glass" role="menu">{menu(() => setPop(false))}</div>}
-          </div>
+        <span className="grow" />
+        <div className={`menu-wrap ${show ? 'away' : ''}`} onPointerDown={(e) => e.stopPropagation()}>
+          <button className="icon-btn round" onClick={() => setPop((v) => !v)} aria-haspopup="menu" aria-expanded={pop} aria-label="Menu" title="Menu" tabIndex={show ? -1 : 0}><More /></button>
+          {pop && <div className="pop glass" role="menu">{menu(() => setPop(false))}</div>}
         </div>
-      )}
+      </div>
     </div>
   );
 }
