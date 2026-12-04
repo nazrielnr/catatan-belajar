@@ -13,3 +13,4 @@ Tulis catatan kuliah, cari berdasarkan arti, lalu tanya balik ke catatanmu sendi
 - Web: `cd web && npm i && npm run dev`. Alamat API di `web/.env.*` (`VITE_API_URL`).
 - `ALLOWED_ORIGINS` di `api/wrangler.jsonc` harus berisi domain frontend (CORS).
 - Dashboard monitoring ada di `/#/monitor`.
+- Aplikasi live: https://catatan-belajar-web.vercel.app (API: https://catatan-belajar-api.anonymousblack987.workers.dev). Bukti uji: `docs/hasil-uji.md`, `docs/screenshots/`, `docs/e2e.js`.
