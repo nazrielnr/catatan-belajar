@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { User } from './api';
-import { applySize, applyTheme, getSize, getTheme, type TextSize, type Theme } from './prefs';
+import { ACCENTS, applyAccent, applySize, applyTheme, getAccent, getSize, getTheme, type Accent, type TextSize, type Theme } from './prefs';
 import { Chart, Check, Download, Out, Shield, Trash } from './icons';
 
-type Props = { user: User; count: number; standalone: boolean; canInstall: boolean; onInstall: () => void; onLogout: () => void };
+type Props = { view?: 'all' | 'profile' | 'settings'; user: User; count: number; standalone: boolean; canInstall: boolean; onInstall: () => void; onLogout: () => void };
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
     <div className="segmented compact" role="radiogroup" aria-label={label}>
@@ -12,24 +12,38 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
   );
 }
 
-export default function Settings({ user, count, standalone, canInstall, onInstall, onLogout }: Props) {
+export default function Settings({ view = 'all', user, count, standalone, canInstall, onInstall, onLogout }: Props) {
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [size, setSize] = useState<TextSize>(getSize);
+  const [accent, setAccent] = useState<Accent>(getAccent);
   const [sheet, setSheet] = useState(false);
   const [cleared, setCleared] = useState(false);
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   return (
     <div className="settings scroll">
-      <h1 className="large">Akun</h1>
+      <h1 className="large">{view === 'settings' ? 'Pengaturan' : 'Akun'}</h1>
+      {view !== 'settings' && <>
       <div className="group profile">
         <span className="avatar big" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
         <span className="grow"><b>{user.name}</b><small>{user.email}</small></span>
       </div>
       <p className="foot">{count} catatan tersimpan di akun ini.</p>
+      </>}
 
+      {view !== 'profile' && <>
       <h2 className="gh">Tampilan</h2>
       <div className="group">
         <div className="setrow"><span>Tema</span><Seg label="Tema" value={theme} onChange={(v) => { setTheme(v); applyTheme(v); }} options={[['system', 'Otomatis'], ['light', 'Terang'], ['dark', 'Gelap']]} /></div>
+        <div className="setrow col"><span>Warna aksen</span>
+          <div className="swatches" role="radiogroup" aria-label="Warna aksen">
+            {ACCENTS.map((a) => (
+              <button key={a.id} type="button" role="radio" aria-checked={accent === a.id} aria-label={a.name} title={a.name} className={`sw ${accent === a.id ? 'on' : ''}`}
+                onClick={() => { setAccent(a.id); applyAccent(a.id); }}>
+                <i className={a.hex ? '' : 'mono'} style={a.hex ? { background: a.hex } : undefined} />
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="setrow"><span>Ukuran teks catatan</span><Seg label="Ukuran teks" value={size} onChange={(v) => { setSize(v); applySize(v); }} options={[['S', 'Kecil'], ['M', 'Sedang'], ['L', 'Besar']]} /></div>
         <div className="setrow preview"><p style={{ fontSize: 'var(--note-size)' }}>Contoh teks catatan: mitokondria menghasilkan energi bagi sel.</p></div>
       </div>
@@ -42,6 +56,9 @@ export default function Settings({ user, count, standalone, canInstall, onInstal
         <button className="row" onClick={() => { localStorage.removeItem('cb.notes'); setCleared(true); }}><span className="ico"><Trash /></span><span className="grow">Hapus salinan offline<small>{cleared ? 'Salinan di perangkat ini sudah dihapus.' : 'Catatan di server tidak ikut terhapus.'}</small></span></button>
       </div>
 
+      </>}
+
+      {view !== 'settings' && <>
       <h2 className="gh">Privasi dan sistem</h2>
       <div className="group">
         <div className="row static"><span className="ico"><Shield /></span><span className="grow">Catatan hanya milikmu<small>Basis data memakai row-level security: akun lain tidak bisa membaca catatanmu.</small></span></div>
@@ -50,6 +67,7 @@ export default function Settings({ user, count, standalone, canInstall, onInstal
 
       <div className="group gap"><button className="row red center" onClick={() => setSheet(true)}><span className="ico"><Out /></span>Keluar</button></div>
       <p className="foot center">Catatan Belajar 2.0</p>
+      </>}
 
       {sheet && (
         <div className="sheet-wrap" onClick={() => setSheet(false)}>

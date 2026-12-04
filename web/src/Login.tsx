@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api, type User } from './api';
-import { AppIcon } from './icons';
+import { Logo } from './Logo';
 
 export default function Login({ onAuth }: { onAuth: (token: string, user: User) => void }) {
   const [mode, setMode] = useState<'masuk' | 'daftar'>('masuk');
@@ -23,8 +23,7 @@ export default function Login({ onAuth }: { onAuth: (token: string, user: User) 
   return (
     <main className="login">
       <div className="login-card">
-        <AppIcon size={80} />
-        <h1>Catatan Belajar</h1>
+        <h1><Logo size={42} intro /></h1>
         <p className="lede">Tulis catatan kuliah, cari berdasarkan artinya, lalu tanya balik ke catatanmu sendiri.</p>
 
         <div className="segmented" role="tablist" aria-label="Masuk atau daftar">

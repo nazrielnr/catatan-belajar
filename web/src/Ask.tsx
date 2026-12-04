@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, Fragment } from 'react';
 import { api, type Answer } from './api';
-import { Send } from './icons';
+import { NewChat, Send } from './icons';
 
 export type Turn = { q: string; a?: Answer; error?: string };
 const IDEAS = ['Apa hasil dari fotosintesis?', 'Jelaskan hukum Newton', 'Ringkas catatan terakhirku'];
@@ -27,10 +27,14 @@ export default function Ask({ thread, setThread, onOpen }: { thread: Turn[]; set
 
   return (
     <div className="ask">
+      <div className="askhead">
+        <h1 className="large">Tanya Catatan</h1>
+        <button className="icon-btn round" onClick={() => { setThread(() => []); setQuestion(''); }} disabled={thread.length === 0} aria-label="Percakapan baru" title="Percakapan baru"><NewChat /></button>
+      </div>
       <div className="ask-scroll">
         {thread.length === 0 && (
           <div className="ask-empty">
-            <h2>Tanya Catatan</h2>
+            <h2>Apa yang ingin kamu ingat?</h2>
             <p>Jawabannya hanya diambil dari catatan yang kamu tulis sendiri, lengkap dengan sumbernya.</p>
             <div className="chips">{IDEAS.map((s) => <button key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}</div>
           </div>

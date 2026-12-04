@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type Hit, type Note, type User } from './api';
-import Editor from './Editor';
+const Editor = lazy(() => import('./Editor'));
 import Ask, { type Turn } from './Ask';
 import Settings from './Settings';
-import { AppIcon, Compose, Folder, Gear, Notes, Plus, Search, Sparkle, Wifi, Check } from './icons';
+import { Compose, Folder, Gear, Notes, Plus, Search, Sparkle, Wifi, Check, Close } from './icons';
+import { Logo } from './Logo';
 import { CACHE_KEY, group, preview, shortDate } from './util';
 import { ProgressiveBlur } from './Glass';
 
-type Tab = 'notes' | 'search' | 'ask' | 'account';
+type Tab = 'notes' | 'ask' | 'account';
 type Layout = 'phone' | 'tablet' | 'desktop';
 const layoutNow = (): Layout => (innerWidth < 700 ? 'phone' : innerWidth < 1100 ? 'tablet' : 'desktop');
 const useLayout = () => {
@@ -44,6 +45,28 @@ function Sections({ items, hits, selected, onOpen }: { items: Item[]; hits: bool
   );
 }
 
+
+// Header: judul + tombol. Tombol cari mengembang menjadi kolom input (transisi lebar), bukan input yang selalu terbuka.
+function SearchHeader({ title, q, setQ, onCompose, signal, inputRef }: { title: string; q: string; setQ: (v: string) => void; onCompose?: () => void; signal: number; inputRef: React.RefObject<HTMLInputElement | null> }) {
+  const [open, setOpen] = useState(false);
+  const show = open || !!q;
+  const openIt = useCallback(() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 60); }, [inputRef]);
+  useEffect(() => { if (signal) openIt(); }, [signal, openIt]);
+  const close = () => { setQ(''); setOpen(false); inputRef.current?.blur(); };
+  return (
+    <div className={`headrow ${show ? 'open' : ''}`}>
+      <h1 className="large">{title}</h1>
+      {onCompose && <button className="icon-btn round solid" onClick={onCompose} aria-label="Tulis catatan baru" title="Catatan baru (N)" tabIndex={show ? -1 : 0}><Compose /></button>}
+      <form className="sfield" role="search" onSubmit={(e) => e.preventDefault()}>
+        <button type="button" className="sbtn" aria-label="Cari berdasarkan arti" aria-expanded={show} onClick={() => (show ? inputRef.current?.focus() : openIt())}><Search size={20} /></button>
+        <label className="sr" htmlFor="q">Cari berdasarkan arti</label>
+        <input id="q" ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && close()} placeholder="Cari berdasarkan arti" tabIndex={show ? 0 : -1} enterKeyHint="search" />
+        <button type="button" className="scancel" onClick={close} tabIndex={show ? 0 : -1} aria-label="Tutup pencarian"><Close /></button>
+      </form>
+    </div>
+  );
+}
+
 export default function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const layout = useLayout();
   const phone = layout === 'phone';
@@ -63,6 +86,8 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   const [install, setInstall] = useState<any>(null);
   const [standalone] = useState(() => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [accountView, setAccountView] = useState<'profile' | 'settings'>('profile');
+  const [focusSig, setFocusSig] = useState(0);
   const [compact, setCompact] = useState(false); // tab bar mengecil saat digulir ke bawah
   const lastY = useRef(0);
 
@@ -91,9 +116,9 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'n') { e.preventDefault(); compose(); }
-      if (e.key === '/') { e.preventDefault(); if (phone) setTab('search'); else setTab('notes'); setTimeout(() => searchRef.current?.focus(), 30); }
+      if (e.key === '/') { e.preventDefault(); setTab('notes'); setFocusSig((n) => n + 1); }
     };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [compose, phone]);
@@ -116,17 +141,17 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   const sorted = useMemo(() => [...notes].sort((a, b) => b.updated_at.localeCompare(a.updated_at)), [notes]);
   const inFolder = (n: Note) => folder === null || n.subject === folder;
   const listed: Item[] = hits ? hits.filter(inFolder) : sorted.filter(inFolder);
-  const title = folder ?? 'Semua Catatan';
+  const title = folder ?? 'Catatan';
   const current = selected && selected !== 'new' ? notes.find((n) => n.id === selected) : undefined;
   const doInstall = async () => { install.prompt(); await install.userChoice; setInstall(null); };
 
   const editor = selected !== null && (
-    <Editor key={editorKey} note={current} subjects={subjects.map(([s]) => s)} defaultSubject={folder ?? ''}
+    <Suspense fallback={<div className="boot"><span className="spinner" aria-hidden="true" /></div>}><Editor key={editorKey} note={current} subjects={subjects.map(([s]) => s)} defaultSubject={folder ?? ''}
       onBack={phone ? closeNote : undefined}
       onSaved={(n, created) => { setNotes((p) => (created ? [n, ...p] : p.map((x) => (x.id === n.id ? n : x)))); if (created) setSelected(n.id); setHits(null); load(); }}
-      onDeleted={() => { setHits(null); setQ(''); load(); closeNote(); }} />
+      onDeleted={() => { setHits(null); setQ(''); load(); closeNote(); }} /></Suspense>
   );
-  const settings = <Settings user={user} count={notes.length} standalone={standalone} canInstall={!!install} onInstall={doInstall} onLogout={onLogout} />;
+  const settings = <Settings view={phone ? 'all' : accountView} user={user} count={notes.length} standalone={standalone} canInstall={!!install} onInstall={doInstall} onLogout={onLogout} />;
   const askView = <Ask thread={thread} setThread={setThread} onOpen={openNote} />;
 
   const chips = (
@@ -135,18 +160,11 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
       {subjects.map(([s, c]) => <button key={s} className={`fchip ${folder === s ? 'on' : ''}`} onClick={() => setFolder(folder === s ? null : s)}>{s}<small>{c}</small></button>)}
     </div>
   );
-  const searchBox = (autoFocus = false) => (
-    <form className="searchbox" role="search" onSubmit={(e) => e.preventDefault()}>
-      <Search />
-      <label className="sr" htmlFor="q">Cari berdasarkan arti</label>
-      <input id="q" ref={searchRef} type="search" value={q} autoFocus={autoFocus} onChange={(e) => setQ(e.target.value)} placeholder="Cari berdasarkan arti" enterKeyHint="search" />
-    </form>
-  );
   const status = <p className="status" role="status" aria-live="polite">{searching ? 'Mencari…' : searchError || (hits ? `${hits.length} catatan cocok` : '')}</p>;
   const emptyState = (
     <div className="empty">
       {hits ? <><p><b>Tidak ada yang cukup mirip</b></p><p>Tidak ada catatanmu yang berkaitan dengan “{q}”. Coba kata lain, atau tulis catatan tentang topik itu.</p></>
-        : <><p><b>Belum ada catatan</b></p><p>Mulai dari ringkasan materi hari ini. Cukup beberapa kalimat.</p><button className="cta small" onClick={compose}>Tulis catatan pertama</button></>}
+        : <><p><b>Belum ada catatan</b></p><p>Mulai dari ringkasan materi hari ini. Cukup beberapa kalimat.</p>{selected === null && <button className="cta small" onClick={compose}>Tulis catatan pertama</button>}</>}
     </div>
   );
   const body: ReactNode = loading && notes.length === 0 ? <p className="muted pad"><span className="spinner" aria-hidden="true" />Memuat catatan…</p>
@@ -158,7 +176,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
 
   /* ---------------- Ponsel: tab bar bawah + FAB ---------------- */
   if (phone) {
-    const tabs: [Tab, string, ReactNode][] = [['notes', 'Catatan', <Notes />], ['search', 'Cari', <Search size={24} />], ['ask', 'Tanya', <Sparkle />], ['account', 'Akun', <Gear />]];
+    const tabs: [Tab, string, ReactNode][] = [['notes', 'Catatan', <Notes />], ['ask', 'Tanya', <Sparkle />], ['account', 'Akun', <Gear />]];
     return (
       <div className="shell phone">
         {banner}
@@ -166,22 +184,14 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
           onScrollCapture={(e) => { const y = (e.target as HTMLElement).scrollTop; if (Math.abs(y - lastY.current) < 12) return; setCompact(y > lastY.current && y > 60); lastY.current = y; }}>
           {tab === 'notes' && (
             <div className="scroll">
-              <h1 className="large">{title}</h1>
-              {chips}
+              <SearchHeader title={title} q={q} setQ={setQ} signal={focusSig} inputRef={searchRef} />
+              {status}
+              {!hits && chips}
               {body}
               <div className="spacer big" />
             </div>
           )}
-          {tab === 'search' && (
-            <div className="scroll">
-              <h1 className="large">Cari</h1>
-              {searchBox(true)}{status}
-              {!q.trim() ? <div className="empty tip"><p><b>Cari berdasarkan arti</b></p><p>Tidak perlu kata yang persis sama. Coba tulis “bagaimana sel menghasilkan tenaga”.</p></div>
-                : hits && hits.length === 0 ? emptyState : hits && <Sections items={hits} hits selected={selected} onOpen={openNote} />}
-              <div className="spacer big" />
-            </div>
-          )}
-          {tab === 'ask' && <div className="askwrap"><h1 className="large pagehead">Tanya</h1>{askView}</div>}
+          {tab === 'ask' && <div className="askwrap">{askView}</div>}
           {tab === 'account' && settings}
         </div>
         <ProgressiveBlur edge="top" size="calc(var(--sat) + 10px)" />
@@ -190,7 +200,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
         <nav className={`tabbar glass ${compact ? 'compact' : ''} ${selected !== null ? 'hide' : ''}`} aria-label="Navigasi utama" inert={selected !== null ? true : undefined}>
           <span className="pill" style={{ transform: `translateX(${tabs.findIndex(([t]) => t === tab) * 100}%)` }} aria-hidden="true" />
           {tabs.map(([t, label, icon]) => (
-            <button key={t} className={`tab-btn ${tab === t ? 'on' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setCompact(false); if (t === 'search') setTimeout(() => searchRef.current?.focus(), 30); }}>{icon}<span>{label}</span></button>
+            <button key={t} className={`tab-btn ${tab === t ? 'on' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setCompact(false); }}>{icon}<span>{label}</span></button>
           ))}
         </nav>
         <div className={`detail-overlay ${selected !== null ? 'open' : ''}`} inert={selected === null ? true : undefined}>{editor}</div>
@@ -199,14 +209,15 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
   }
 
   /* ---------------- Tablet (rail) dan desktop (sidebar) ---------------- */
-  const wideTitle = tab === 'ask' || tab === 'account' ? 'Semua Catatan' : title;
+  const wideTitle = tab === 'ask' || tab === 'account' ? 'Catatan' : title;
+  const goAccount = (v: 'profile' | 'settings') => { setAccountView(v); setTab('account'); };
   const go = (t: Tab, f: string | null = null) => { setTab(t); if (t === 'notes') { setFolder(f); setQ(''); } };
   return (
     <div className={`shell wide ${layout}`}>
       {banner}
       {layout === 'desktop' ? (
         <nav className="nav side" aria-label="Navigasi utama">
-          <div className="brand"><AppIcon size={30} /><b>Catatan Belajar</b></div>
+          <div className="brand"><Logo size={30} intro /></div>
           <div className="scroll">
             <h2 className="gh">Catatan</h2>
             <div className="group list-group">
@@ -216,30 +227,33 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
             <h2 className="gh">Pintar</h2>
             <div className="group list-group"><button className={`row ${tab === 'ask' ? 'sel' : ''}`} onClick={() => go('ask')}><span className="ico"><Sparkle /></span><span className="grow">Tanya Catatan</span></button></div>
           </div>
-          <button className={`account-row ${tab === 'account' ? 'sel' : ''}`} onClick={() => go('account')} aria-label="Akun dan pengaturan">
-            <span className="avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
-            <span className="grow"><b>{user.name}</b><small>Akun dan pengaturan</small></span><Gear />
-          </button>
+          <div className="sidefoot">
+            <button className={`profile-pill ${tab === 'account' && accountView === 'profile' ? 'sel' : ''}`} onClick={() => goAccount('profile')} aria-label={`Profil ${user.name}`}>
+              <span className="avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
+              <span className="grow"><b>{user.name}</b><small>{user.email}</small></span>
+            </button>
+            <button className={`gear-btn ${tab === 'account' && accountView === 'settings' ? 'sel' : ''}`} onClick={() => goAccount('settings')} aria-label="Pengaturan" title="Pengaturan"><Gear /></button>
+          </div>
           <p className="keys"><kbd>N</kbd> catatan baru · <kbd>/</kbd> cari</p>
         </nav>
       ) : (
         <nav className="nav rail" aria-label="Navigasi utama">
-          <AppIcon size={36} />
+          <div className="rail-logo"><Logo size={40} expanded={false} /></div>
           {([['notes', 'Catatan', <Notes />], ['ask', 'Tanya', <Sparkle />]] as [Tab, string, ReactNode][]).map(([t, l, i]) => (
             <button key={t} className={`rail-btn ${tab === t ? 'on' : ''}`} aria-current={tab === t ? 'page' : undefined} onClick={() => go(t)}>{i}<span>{l}</span></button>
           ))}
-          <button className={`rail-btn bottom ${tab === 'account' ? 'on' : ''}`} aria-current={tab === 'account' ? 'page' : undefined} onClick={() => go('account')}><Gear /><span>Akun</span></button>
+          <div className="rail-foot">
+            <button className={`rail-avatar ${tab === 'account' && accountView === 'profile' ? 'on' : ''}`} onClick={() => goAccount('profile')} aria-label={`Profil ${user.name}`}><span className="avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span></button>
+            <button className={`rail-gear ${tab === 'account' && accountView === 'settings' ? 'on' : ''}`} onClick={() => goAccount('settings')} aria-label="Pengaturan"><Gear /></button>
+          </div>
         </nav>
       )}
 
       <section className="listpane" aria-label="Daftar catatan">
-        <div className="listhead">
-          <h1 className="large">{wideTitle}</h1>
-          <button className="icon-btn filled" onClick={compose} aria-label="Tulis catatan baru" title="Catatan baru (N)"><Compose /></button>
-        </div>
         <div className="scroll">
-          {searchBox()}{status}
-          {layout === 'tablet' && chips}
+          <SearchHeader title={wideTitle} q={q} setQ={setQ} onCompose={compose} signal={focusSig} inputRef={searchRef} />
+          {status}
+          {layout === 'tablet' && !hits && chips}
           {body}
         </div>
       </section>

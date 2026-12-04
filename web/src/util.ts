@@ -1,5 +1,7 @@
 import type { Note } from './api';
-export const preview = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 90) || 'Tidak ada teks tambahan';
+const strip = (s: string) => s.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+  .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.|- \[[ x]\])\s+/gm, '').replace(/^\s*([-*_]){3,}\s*$/gm, '').replace(/(\*\*|__|~~|`{1,3}|\*|_)/g, '');
+export const preview = (s: string) => strip(s).replace(/\s+/g, ' ').trim().slice(0, 90) || 'Tidak ada teks tambahan';
 const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 export function sectionOf(iso: string, now = new Date()): string {
   const d = new Date(iso);

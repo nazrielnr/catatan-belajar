@@ -2,7 +2,9 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Note01Icon, Search01Icon, SparklesIcon, Settings01Icon, Folder01Icon, Delete02Icon, PencilEdit02Icon, Add01Icon,
-  ArrowLeft01Icon, ChartColumnIcon, Logout01Icon, Download01Icon, SentIcon, WifiOffIcon, Tick02Icon, SecurityCheckIcon,
+  ArrowLeft01Icon, ChartColumnIcon, TextBoldIcon, TextItalicIcon, TextStrikethroughIcon, Heading01Icon, Heading02Icon, Heading03Icon,
+  LeftToRightListBulletIcon, LeftToRightListNumberIcon, CheckListIcon, QuoteDownIcon, SourceCodeIcon, CodeIcon, Link01Icon, ImageAdd01Icon, MinusSignIcon,
+  MessageAdd01Icon, Cancel01Icon, Copy01Icon, ParagraphIcon, AiMagicIcon, Logout01Icon, Download01Icon, SentIcon, WifiOffIcon, Tick02Icon, SecurityCheckIcon,
 } from '@hugeicons/core-free-icons';
 
 type P = { size?: number; strong?: boolean };
@@ -10,7 +12,7 @@ const mk = (icon: any, size = 22) => ({ size: s = size, strong }: P) => <Hugeico
 export const Compose = mk(PencilEdit02Icon);
 export const Folder = mk(Folder01Icon);
 export const Notes = mk(Note01Icon);
-export const Sparkle = mk(SparklesIcon);
+export const Sparkle = mk(AiMagicIcon);
 export const Trash = mk(Delete02Icon);
 export const Search = mk(Search01Icon, 17);
 export const Back = mk(ArrowLeft01Icon, 24);
@@ -24,11 +26,22 @@ export const Gear = mk(Settings01Icon);
 export const Plus = mk(Add01Icon, 28);
 export const Shield = mk(SecurityCheckIcon);
 
-export function AppIcon({ size = 72 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#FFD60A" />
-      <path d="M18 20h12M18 28h28M18 36h28M18 44h18" stroke="#1C1C1E" strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
-  );
-}
+export const Bold = mk(TextBoldIcon, 18);
+export const Italic = mk(TextItalicIcon, 18);
+export const Strike = mk(TextStrikethroughIcon, 18);
+export const H1 = mk(Heading01Icon, 18);
+export const H2 = mk(Heading02Icon, 18);
+export const H3 = mk(Heading03Icon, 18);
+export const Bullets = mk(LeftToRightListBulletIcon, 18);
+export const Numbers = mk(LeftToRightListNumberIcon, 18);
+export const Todo = mk(CheckListIcon, 18);
+export const Quote = mk(QuoteDownIcon, 18);
+export const CodeBlock = mk(SourceCodeIcon, 18);
+export const InlineCode = mk(CodeIcon, 18);
+export const LinkIcon = mk(Link01Icon, 18);
+export const ImageIcon = mk(ImageAdd01Icon, 18);
+export const Divider = mk(MinusSignIcon, 18);
+export const NewChat = mk(MessageAdd01Icon, 22);
+export const Close = mk(Cancel01Icon, 18);
+export const CopyIcon = mk(Copy01Icon, 18);
+export const Text = mk(ParagraphIcon, 18);

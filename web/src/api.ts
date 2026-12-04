@@ -40,6 +40,20 @@ export const api = {
   remove: (id: string) => req<{ ok: true }>(`/notes/${id}`, send('DELETE')),
   search: (query: string) => req<Hit[]>('/search', send('POST', { query })),
   ask: (question: string) => req<Answer>('/ask', send('POST', { question })),
+  upload: async (blob: Blob): Promise<{ id: string }> => {
+    const token = getToken();
+    let res: Response;
+    try { res = await fetch(BASE + '/attachments', { method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: blob }); }
+    catch { throw new ApiError(0, 'Tidak bisa terhubung ke server. Periksa koneksi internetmu lalu coba lagi.'); }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(res.status, body.error ?? 'Gagal mengunggah gambar.');
+    return body;
+  },
+  attachment: async (id: string): Promise<string> => {
+    const res = await fetch(`${BASE}/attachments/${id}`, { headers: { Authorization: `Bearer ${getToken() ?? ''}` } });
+    if (!res.ok) throw new ApiError(res.status, 'Gambar tidak ditemukan.');
+    return URL.createObjectURL(await res.blob());
+  },
   metrics: (minutes: number) => req<Metrics>(`/metrics?minutes=${minutes}`),
 };
 
