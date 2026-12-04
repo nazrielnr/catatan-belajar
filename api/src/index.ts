@@ -226,26 +226,89 @@ app.post('/search', auth, async (c) => {
   return c.json((await searchNotes(c.env, c.get('uid'), query.trim(), 6)).filter((h) => h.score >= MIN_SCORE));
 });
 
+// Baca gambar lampiran dengan model visi; hasilnya (teks) dipakai sebagai konteks tambahan.
+// llava dihentikan Cloudflare (2026-11-20), jadi dicoba beberapa model multimodal secara berurutan.
+const VISION_PROMPT = 'Describe this image in detail. Transcribe any visible text exactly. Mention diagrams, formulas, and labels.';
+const VISION_MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-3-12b-it'];
+async function describeImage(env: Env, uid: string, id: string): Promise<{ text: string; error: string }> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { text: '', error: 'id tidak valid' };
+  const [rows] = await asUser<any[]>(env, uid, (s) => [s.query(`SELECT mime, encode(data,'base64') AS data FROM attachments WHERE id = $1`, [id])]);
+  if (!rows.length) return { text: '', error: 'gambar tidak ditemukan' };
+  const b64clean = String(rows[0].data).replace(/\s+/g, ''); // encode() Postgres menyisipkan baris baru tiap 76 karakter
+  const url = `data:${rows[0].mime};base64,${b64clean}`;
+  const errs: string[] = [];
+  for (const model of VISION_MODELS) {
+    try {
+      const r: any = await env.AI.run(model as any, { messages: [{ role: 'user', content: [{ type: 'text', text: VISION_PROMPT }, { type: 'image_url', image_url: { url } }] }], max_tokens: 400 } as any);
+      const text = String(r?.choices?.[0]?.message?.content ?? r?.response ?? r?.description ?? '').trim();
+      if (text) return { text, error: '' };
+      errs.push(`${model}: kosong`);
+    } catch (e) { errs.push(`${model}: ${String((e as Error)?.message ?? e).slice(0, 90)}`); }
+  }
+  return { text: '', error: errs.join(' | ') };
+}
+
 app.post('/ask', auth, async (c) => {
-  const { question } = await c.req.json().catch(() => ({}));
-  if (!question?.trim()) return c.json({ error: 'Tulis pertanyaannya dulu.' }, 400);
-  const hits = (await searchNotes(c.env, c.get('uid'), question.trim(), 4)).filter((h) => h.score >= MIN_SCORE);
-  if (!hits.length)
-    return c.json({ answer: 'Aku tidak menemukan catatan yang berkaitan dengan pertanyaan ini. Coba tambahkan catatan tentang topiknya dulu.', sources: [] });
+  const { question, note_ids, image_id, stream } = await c.req.json().catch(() => ({} as any));
+  const q = String(question ?? '').trim();
+  if (!q && !image_id) return c.json({ error: 'Tulis pertanyaannya dulu.' }, 400);
+  const uid = c.get('uid');
+  let imageText = '', imageError = '';
+  if (image_id) { const v = await describeImage(c.env, uid, String(image_id)); imageText = v.text; imageError = v.error; if (imageError) console.error('vision', imageError); }
+
+  // Catatan yang dilampirkan pengguna selalu ikut sebagai konteks (maksimal 3), lalu hasil pencarian arti.
+  let attached: any[] = [];
+  const ids = Array.isArray(note_ids) ? note_ids.filter((x: unknown) => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x)).slice(0, 3) : [];
+  if (ids.length) [attached] = await asUser<any[]>(c.env, uid, (s) => [s.query(`SELECT id, title, content FROM notes WHERE id = ANY($1::uuid[])`, [ids])]);
+  const found = q || imageText ? (await searchNotes(c.env, uid, `${q} ${imageText.slice(0, 300)}`.trim(), 4)).filter((h) => h.score >= MIN_SCORE) : [];
+  const seen = new Set(attached.map((n) => n.id));
+  const hits: any[] = [...attached.map((n) => ({ ...n, score: null })), ...found.filter((h) => !seen.has(h.id))].slice(0, 5);
+
+  if (!hits.length && !imageText)
+    return c.json({ answer: image_id && imageError ? 'Gambar belum bisa dibaca. Coba gambar lain atau tulis pertanyaannya.' : 'Aku tidak menemukan catatan yang berkaitan dengan pertanyaan ini. Coba tambahkan catatan tentang topiknya dulu.', sources: [], image_error: imageError || undefined });
   const context = hits.map((h, i) => `[${i + 1}] ${h.title}\n${plain(h.content)}`).join('\n\n');
-  const r: any = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
-    messages: [
-      {
-        role: 'system',
-        content:
-          'Kamu membantu mahasiswa belajar dari catatannya sendiri. Jawab dalam bahasa Indonesia, ringkas, hanya berdasarkan catatan di bawah. Sebutkan nomor sumber seperti [1]. Jika catatan tidak cukup untuk menjawab, katakan terus terang.',
-      },
-      { role: 'user', content: `Catatan:\n${context}\n\nPertanyaan: ${question.trim()}` },
-    ],
-    max_tokens: 500,
+  const messages = [
+    {
+      role: 'system',
+      content:
+        'Kamu membantu mahasiswa belajar dari catatannya sendiri. Jawab dalam bahasa Indonesia, ringkas, hanya berdasarkan catatan di bawah (dan deskripsi gambar jika ada). Boleh memakai Markdown (daftar, **tebal**, kode) bila membantu. Sebutkan nomor sumber seperti [1]. Jika catatan tidak cukup untuk menjawab, katakan terus terang.',
+    },
+    { role: 'user', content: `${context ? `Catatan:\n${context}\n\n` : ''}${imageText ? `Gambar yang dilampirkan (hasil pembacaan otomatis):\n${imageText}\n\n` : ''}Pertanyaan: ${q || 'Jelaskan gambar ini dan kaitkan dengan catatanku.'}` },
+  ];
+  const sources = hits.map((h) => ({ id: h.id, title: h.title, score: h.score }));
+  const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+
+  if (!stream) {
+    const r: any = await c.env.AI.run(MODEL, { messages, max_tokens: 600 });
+    return c.json({ answer: r?.choices?.[0]?.message?.content ?? r?.response ?? '', sources, image_error: imageError || undefined });
+  }
+
+  // Streaming (SSE): event meta (sumber) -> potongan teks -> [DONE]. Klien merender Markdown sejak potongan pertama.
+  const upstream: ReadableStream = (await c.env.AI.run(MODEL, { messages, max_tokens: 600, stream: true })) as any;
+  const enc2 = new TextEncoder(), dec = new TextDecoder();
+  const out = new ReadableStream({
+    async start(ctl) {
+      const send = (o: unknown) => ctl.enqueue(enc2.encode(`data: ${JSON.stringify(o)}\n\n`));
+      send({ meta: { sources, image_error: imageError || undefined } });
+      const reader = upstream.getReader(); let buf = '';
+      try {
+        for (;;) {
+          const { done, value } = await reader.read(); if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i: number;
+          while ((i = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+            if (!line.startsWith('data:')) continue;
+            const d = line.slice(5).trim();
+            if (d === '[DONE]') continue;
+            try { const j = JSON.parse(d); const t = j.response ?? j.choices?.[0]?.delta?.content ?? ''; if (t) send({ t }); } catch { /* baris tidak lengkap */ }
+          }
+        }
+      } catch (e) { send({ error: 'Koneksi ke model terputus.' }); }
+      send({ done: true }); ctl.close();
+    },
   });
-  const answer = r?.choices?.[0]?.message?.content ?? r?.response ?? '';
-  return c.json({ answer, sources: hits.map((h) => ({ id: h.id, title: h.title, score: h.score })) });
+  return new Response(out, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' } });
 });
 
 // Ringkasan metrik untuk dashboard: per menit, rentang menit terakhir.
