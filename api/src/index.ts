@@ -173,6 +173,10 @@ app.delete('/notes/:id', auth, async (c) => {
   return rows.length ? c.json({ ok: true }) : c.json({ error: 'Catatan tidak ditemukan.' }, 404);
 });
 
+// Ambang kemiripan minimum. Diukur dari uji: kueri relevan terendah 0,420,
+// kueri tak relevan tertinggi 0,321 (docs/hasil-uji.md). 0,38 ada di celah itu.
+const MIN_SCORE = 0.38;
+
 async function searchNotes(env: Env, uid: string, q: string, k: number) {
   const [e] = await embed(env, [q]);
   const [rows] = await asUser<any[]>(env, uid, (s) => [
@@ -188,13 +192,13 @@ async function searchNotes(env: Env, uid: string, q: string, k: number) {
 app.post('/search', auth, async (c) => {
   const { query } = await c.req.json().catch(() => ({}));
   if (!query?.trim()) return c.json({ error: 'Tulis kata kunci atau pertanyaan.' }, 400);
-  return c.json(await searchNotes(c.env, c.get('uid'), query.trim(), 6));
+  return c.json((await searchNotes(c.env, c.get('uid'), query.trim(), 6)).filter((h) => h.score >= MIN_SCORE));
 });
 
 app.post('/ask', auth, async (c) => {
   const { question } = await c.req.json().catch(() => ({}));
   if (!question?.trim()) return c.json({ error: 'Tulis pertanyaannya dulu.' }, 400);
-  const hits = (await searchNotes(c.env, c.get('uid'), question.trim(), 4)).filter((h) => h.score > 0.35);
+  const hits = (await searchNotes(c.env, c.get('uid'), question.trim(), 4)).filter((h) => h.score >= MIN_SCORE);
   if (!hits.length)
     return c.json({ answer: 'Aku tidak menemukan catatan yang berkaitan dengan pertanyaan ini. Coba tambahkan catatan tentang topiknya dulu.', sources: [] });
   const context = hits.map((h, i) => `[${i + 1}] ${h.title}\n${h.content}`).join('\n\n');
