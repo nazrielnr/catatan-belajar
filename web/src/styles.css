@@ -646,6 +646,13 @@ html, body { overflow: clip; overscroll-behavior: none; }
 .listpane .status, .listpane .chips { padding-inline: 24px; }
 /* Judul Tanya Catatan sejajar tinggi dengan judul daftar */
 .wide .askhead { padding-top: 14px; }
-.wide .ask-empty { margin-top: 12vh; }
-.wide .ask-empty h2 { font-size: 26px; }
 .listpane .fchips { margin: 0; padding-inline: 24px; }
+
+/* Header Tanya Catatan: jarak kiri/kanan sama dengan header daftar (24 px / 16 px), tombol senada */
+.wide .askhead.ask-col { max-width: none; width: 100%; padding-inline: 24px 16px; }
+.wide .askhead .icon-btn.round { background: var(--fill); color: var(--ink); }
+.listpane .headrow .large, .wide .askhead .large { margin-left: -2px; }
+/* Sidebar: pusat ikon sejajar dengan pusat lencana logo, dan teks nama sejajar dengan teks baris */
+.nav .ico { width: 30px; }
+.nav .brand .logo { gap: 12px; }
+.nav .ico { place-items: center start; }
