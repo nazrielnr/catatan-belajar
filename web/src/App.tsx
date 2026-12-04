@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, getToken, setToken, type User } from './api';
 import Login from './Login';
 import Workspace from './Workspace';
@@ -29,8 +29,14 @@ export default function App() {
   const auth = (t: string, u: User) => { setToken(t); localStorage.setItem('cb.user', JSON.stringify(u)); setUser(u); };
   const logout = () => { setToken(null); localStorage.removeItem('cb.user'); localStorage.removeItem('cb.notes'); setUser(null); };
 
-  if (hash === '#/monitor') return <Monitor />;
+  const monOpen = hash === '#/monitor';
+  const [monMounted, setMonMounted] = useState(monOpen);
+  useEffect(() => { if (monOpen) setMonMounted(true); }, [monOpen]);
+  const closeMon = useCallback(() => { if (location.hash === '#/monitor') location.hash = '#/'; }, []);
+  const exited = useCallback(() => setMonMounted(false), []);
+  const monitor = monMounted ? <Monitor open={monOpen} onClose={closeMon} onExited={exited} /> : null;
+
   if (checking) return <div className="boot" role="status"><span className="spinner" aria-hidden="true" />Memuat catatanmu…</div>;
-  if (!user) return <Login onAuth={auth} />;
-  return <Workspace user={user} onLogout={logout} />;
+  if (!user) return <>{<Login onAuth={auth} />}{monitor}</>;
+  return <><Workspace user={user} onLogout={logout} />{monitor}</>;
 }
