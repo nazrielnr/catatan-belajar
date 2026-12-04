@@ -21,7 +21,7 @@
 html[data-accent=mono] { --sel-pct: 10%; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.4 var(--font); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.4 var(--font); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 button, input, textarea { font: inherit; color: inherit; }
@@ -139,7 +139,7 @@ li + li > .row::before { left: 16px; }
 .fab:active { transform: scale(.92); }
 .detail-overlay { position: absolute; inset: 0; z-index: 20; background: var(--card); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .38s var(--ease), visibility 0s .38s; visibility: hidden; box-shadow: -10px 0 30px rgba(0,0,0,.14); }
 .detail-overlay.open { transform: none; visibility: visible; transition: transform .38s var(--ease); }
-.askwrap { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--bg); padding-bottom: calc(88px + var(--sab)); }
+.askwrap { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .pagehead { padding-inline: 20px; padding-bottom: 4px; }
 .phone .empty.tip { padding-top: 40px; }
 .settings.scroll { padding-bottom: calc(120px + var(--sab)); }
@@ -197,30 +197,7 @@ li + li > .row::before { left: 16px; }
 @keyframes rise { from { transform: translateY(100%); } }
 
 /* tanya */
-.ask { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
-.ask-scroll { flex: 1; overflow-y: auto; padding: 12px calc(16px + var(--sar)) 12px calc(16px + var(--sal)); display: flex; flex-direction: column; gap: 8px; }
-.ask-empty { margin: auto; text-align: center; max-width: 380px; display: grid; gap: 10px; color: var(--ink-3); }
-.ask-empty h2 { font-size: 28px; color: var(--ink); letter-spacing: -.015em; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
-.chip { background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--ink); box-shadow: 0 0 0 .5px var(--sep); }
-.bubble { max-width: min(560px, 85%); padding: 9px 14px; border-radius: 18px; font-size: 17px; white-space: pre-wrap; word-wrap: break-word; animation: pop .3s var(--ease); }
-.bubble.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 6px; }
-.bubble.bot { align-self: flex-start; background: var(--card); border-bottom-left-radius: 6px; }
-.bubble.err { color: var(--red); }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }
-.cite { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; margin: 0 2px; vertical-align: 1px; }
-.srcs { margin-top: 10px; display: grid; gap: 6px; border-top: .5px solid var(--sep); padding-top: 10px; }
-.src { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 15px; background: var(--fill); border-radius: 10px; padding: 8px 10px; }
-.src b { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 12px; flex: none; }
-.src small { margin-left: auto; color: var(--ink-3); }
-.dots i { display: inline-block; width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; background: var(--ink-3); animation: blink 1.2s infinite; }
-.dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
-@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-.composer { display: flex; gap: 8px; align-items: center; padding: 8px calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal)); background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid var(--sep); }
-.composer input { flex: 1; min-width: 0; border: 0; outline: none; background: var(--card); border-radius: 20px; padding: 9px 16px; box-shadow: 0 0 0 .5px var(--sep); }
-.composer input:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--tint) 60%, transparent); }
-.send { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex: none; }
-.send:disabled { opacity: .35; }
 
 /* ---------- Tablet (rail) dan desktop (sidebar): tiga kolom ---------- */
 .wide { display: grid; grid-template-columns: var(--navw) var(--listw) minmax(0, 1fr); }
@@ -263,11 +240,8 @@ kbd { font: inherit; font-size: 11px; background: var(--card); border-radius: 4p
 .mainpane .group { background: var(--bg); }
 .mainpane .row { background: transparent; }
 .mainpane .row.static:active, .mainpane .row:active { background: var(--fill); }
-.mainpane .ask { background: var(--card); }
 .editor-scroll { padding: 8px 8% 48px; }
 .editor-bar { padding: 0 12px 0 24px; min-height: 52px; }
-.ask-scroll { padding: 24px 8%; }
-.composer { padding: 10px 8% 14px; }
 .wide .title-input { font-size: 32px; }
 .wide .offline { position: fixed; }
 
@@ -341,11 +315,6 @@ kbd { font: inherit; font-size: 11px; background: var(--card); border-radius: 4p
 .status { padding-top: 6px; }
 
 /* ---------- Tanya: header dengan chat baru ---------- */
-.askhead { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--sat) + 8px) 12px 0 16px; }
-.askhead .large { padding: 12px 4px 8px; }
-.wide .askhead { padding: 8px 20px 0 8%; border-bottom: .5px solid var(--sep); }
-.wide .askhead .large { font-size: 22px; padding: 10px 0; }
-.ask-empty h2 { font-size: 26px; }
 
 /* ---------- Editor Notion-style ---------- */
 .prose-wrap { position: relative; }
@@ -447,3 +416,161 @@ kbd { font: inherit; font-size: 11px; background: var(--card); border-radius: 4p
 .rail-gear.on { background: var(--accent); color: var(--on-accent); }
 .rail > svg { display: none; }
 .rail-btn.bottom { margin-top: 0; }
+
+
+/* ---------- Tanya: chat tanpa bubble AI + composer melayang ---------- */
+.ask { --gutter: 20px; flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; background: var(--bg); }
+.mainpane .ask { background: var(--card); }
+/* Satu kolom untuk judul dan pesan: tepi kirinya sama, tidak mengikuti padding composer */
+.ask-col { width: 100%; max-width: 760px; margin-inline: auto; padding-inline: calc(var(--gutter) + var(--sal)) calc(var(--gutter) + var(--sar)); }
+.askhead { display: flex; align-items: center; justify-content: space-between; padding-top: calc(var(--sat) + 8px); }
+.askhead .large { padding: 12px 0 8px; }
+.wide .ask { --gutter: 32px; }
+.wide .askhead { padding-top: 8px; }
+.wide .askhead .large { font-size: 24px; padding: 10px 0; }
+.ask-scroll { flex: 1; overflow-y: auto; padding-bottom: 150px; }
+.ask-scroll .ask-col { display: flex; flex-direction: column; gap: 22px; padding-top: 6px; }
+.ask-empty { margin: 8vh 0 0; max-width: 460px; display: grid; gap: 10px; color: var(--ink-3); }
+.ask-empty h2 { font-size: 28px; line-height: 1.15; color: var(--ink); letter-spacing: -.02em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { background: var(--fill); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--ink); transition: background .15s; }
+.chip:hover { background: color-mix(in srgb, var(--fill) 70%, var(--accent)); }
+.turn { display: flex; flex-direction: column; gap: 14px; }
+.me { align-self: flex-end; max-width: min(85%, 560px); display: grid; gap: 6px; justify-items: end; }
+.me-bubble { background: var(--accent); color: var(--on-accent); padding: 9px 15px; border-radius: 20px 20px 6px 20px; font-size: 17px; white-space: pre-wrap; word-wrap: break-word; animation: pop .3s var(--ease); }
+.me-att { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.me-att img { max-width: 200px; max-height: 160px; border-radius: 14px; display: block; }
+.att-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--fill); border-radius: 999px; padding: 5px 10px; font-size: 13px; color: var(--ink-2); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-chip svg { width: 15px; height: 15px; flex: none; }
+.att-chip button { display: grid; place-items: center; color: var(--ink-3); }
+.att-chip button svg { width: 13px; height: 13px; }
+/* Jawaban AI: teks polos tanpa bubble, rata kiri dengan judul */
+.ai { color: var(--ink); font-size: 17px; line-height: 1.6; min-width: 0; }
+.ai-err { color: var(--red); }
+.ai-note { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
+.md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 .75em; }
+.md h1, .md h2, .md h3, .md h4 { line-height: 1.25; letter-spacing: -.015em; margin: 1.1em 0 .4em; font-weight: 700; }
+.md h1 { font-size: 1.4em; } .md h2 { font-size: 1.22em; } .md h3, .md h4 { font-size: 1.05em; }
+.md ul, .md ol { margin: 0 0 .75em; padding-left: 1.4em; } .md ul { list-style: disc; } .md ol { list-style: decimal; }
+.md li { margin: .2em 0; } .md li > p { margin: 0; }
+.md blockquote { margin: 0 0 .75em; padding: .1em 0 .1em 1em; border-left: 3px solid var(--accent); color: var(--ink-2); }
+.md code { font: .88em ui-monospace, 'SF Mono', Menlo, Consolas, monospace; background: var(--fill); border-radius: 6px; padding: .12em .38em; }
+.md pre { background: var(--fill); border-radius: 12px; padding: 12px 14px; overflow-x: auto; margin: 0 0 .75em; }
+.md pre code { background: none; padding: 0; }
+.md hr { border: 0; border-top: 1px solid var(--sep); margin: 1em 0; }
+.md a { color: var(--tint-text); text-decoration: underline; text-underline-offset: 3px; }
+.md table { border-collapse: collapse; margin: 0 0 .75em; font-size: .94em; display: block; overflow-x: auto; }
+.md th, .md td { border: .5px solid var(--sep); padding: 6px 10px; text-align: left; } .md th { background: var(--fill); }
+.md.streaming > :last-child::after, .md.streaming > :last-child > :last-child::after { content: ''; display: inline-block; width: 7px; height: 1.05em; margin-left: 3px; vertical-align: -.15em; background: var(--ink); border-radius: 2px; animation: caret 1s steps(2) infinite; }
+.md.streaming > ul:last-child::after, .md.streaming > ol:last-child::after { display: none; }
+@keyframes caret { 50% { opacity: 0; } }
+.cite { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; margin: 0 2px; vertical-align: 2px; line-height: 1; }
+.srcs { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.src { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; background: var(--fill); border-radius: 999px; padding: 5px 12px 5px 6px; transition: background .15s; }
+.src:hover { background: color-mix(in srgb, var(--fill) 70%, var(--accent)); }
+.src b { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 11px; flex: none; }
+.src small { color: var(--ink-3); }
+.dots i { display: inline-block; width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; background: var(--ink-3); animation: blink 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+/* Composer: pil kaca yang melayang. Pembungkusnya transparan, tanpa latar atau garis. */
+.composer { position: absolute; left: 0; right: 0; bottom: 12px; z-index: 14; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 calc(14px + var(--sar)) 0 calc(14px + var(--sal)); background: none; border: 0; pointer-events: none; }
+.composer > * { pointer-events: auto; }
+.composer-err { color: var(--red); font-size: 13px; background: var(--card); border-radius: 10px; padding: 4px 10px; }
+.askbox { width: 100%; max-width: 720px; border-radius: 28px; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.askbox:focus-within { box-shadow: 0 12px 32px var(--glass-shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 1px 0 var(--glass-edge); }
+.att-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px 0; }
+.att-img { position: relative; display: inline-block; }
+.att-img img { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; display: block; }
+.att-img button { position: absolute; top: -5px; right: -5px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--card); }
+.att-img button svg { width: 12px; height: 12px; }
+.askbox-row { display: flex; align-items: flex-end; gap: 6px; }
+.askbox textarea { flex: 1; min-width: 0; border: 0; outline: none; background: none; resize: none; font-size: 17px; line-height: 1.4; padding: 9px 4px; max-height: 132px; }
+.askbox textarea::placeholder { color: var(--ink-3); }
+.plus-wrap { position: relative; flex: none; }
+.plus, .send { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; transition: transform .2s var(--ease), background .2s, opacity .2s; }
+.plus { background: var(--fill); color: var(--ink); }
+.plus svg { width: 22px; height: 22px; }
+.plus[aria-expanded=true] { transform: rotate(45deg); }
+.send { background: var(--accent); color: var(--on-accent); }
+.send:disabled { opacity: .3; }
+.send:not(:disabled):active, .plus:active { transform: scale(.92); }
+.send .sq { width: 13px; height: 13px; border-radius: 3px; background: currentColor; }
+.plus-menu { position: absolute; left: 0; bottom: 52px; width: 270px; max-height: 320px; overflow-y: auto; border-radius: 18px; padding: 6px; animation: pop .18s var(--ease); z-index: 20; }
+.plus-menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border-radius: 12px; font-size: 15px; text-align: left; }
+.plus-menu button:hover:not(:disabled) { background: var(--fill); }
+.plus-menu button:disabled { opacity: .4; }
+.plus-menu button svg { width: 22px; height: 22px; flex: none; }
+.plus-menu small { display: block; font-size: 12px; color: var(--ink-3); }
+.plus-notes p { font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 6px 10px 2px; }
+.plus-notes button { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.askwrap { padding-bottom: calc(80px + var(--sab)); }
+.wide .composer { bottom: 22px; }
+
+
+/* ======== Header sticky dengan progressive blur + skala teks lebih kecil ======== */
+.scroll { --hpad: 16px; }
+.listpane .scroll { --hpad: 12px; }
+.listpane, .mainpane { --hbg: var(--card); }
+.phead { position: sticky; top: 0; z-index: 9; margin-inline: calc(-1 * var(--hpad)); padding-inline: var(--hpad); }
+.phead > .pblur { z-index: 0; top: 0; }
+.phead > :not(.pblur):not(.sfield) { position: relative; z-index: 1; }
+.phead .sfield { z-index: 2; }
+/* gradasi warna bertahap (eased) di atas lapisan blur: lembut dan tidak ada tepi keras */
+.pblur.top b { background: linear-gradient(to bottom, color-mix(in srgb, var(--hbg, var(--bg)) 92%, transparent) 0%, color-mix(in srgb, var(--hbg, var(--bg)) 74%, transparent) 38%, color-mix(in srgb, var(--hbg, var(--bg)) 34%, transparent) 70%, color-mix(in srgb, var(--hbg, var(--bg)) 8%, transparent) 90%, transparent 100%); }
+.pblur.bottom b { background: linear-gradient(to top, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 64%, transparent) 45%, color-mix(in srgb, var(--bg) 24%, transparent) 78%, transparent 100%); }
+
+.large { font-size: 26px; line-height: 1.15; letter-spacing: -.02em; padding: calc(var(--sat) + 14px) 2px 8px; }
+.headrow { min-height: 54px; padding: calc(var(--sat) + 10px) var(--hpad) 8px; gap: 8px; }
+.headrow .large { padding: 0 2px; font-size: 26px; }
+.headrow .icon-btn.round { width: 40px; height: 40px; margin-right: 48px; }
+.sfield { height: 40px; width: 40px; bottom: 8px; right: var(--hpad); border-radius: 20px; }
+.sbtn { width: 40px; height: 40px; }
+.sbtn svg { width: 19px; height: 19px; }
+.sfield input { font-size: 16px; }
+.headrow.open .sfield { width: calc(100% - 2 * var(--hpad)); }
+.wide .headrow { padding-top: 14px; }
+.wide .large, .wide .headrow .large { font-size: 22px; }
+
+.settings .phead .large { padding: calc(var(--sat) + 12px) 2px 8px; }
+.mainpane .settings .phead .large { padding-top: 18px; font-size: 22px; }
+
+/* Tanya: header melayang di atas daftar pesan */
+.askhead-wrap { position: absolute; top: 0; left: 0; right: 0; margin-inline: 0; padding-inline: 0; }
+.askhead { padding-top: calc(var(--sat) + 6px); padding-bottom: 6px; }
+.askhead .large { padding: 6px 0; font-size: 26px; }
+.ask-scroll { padding-top: calc(var(--sat) + 62px); }
+.wide .askhead { padding-top: 10px; border-bottom: 0; }
+.wide .askhead .large { font-size: 22px; padding: 6px 0; }
+.wide .ask-scroll { padding-top: 62px; }
+.askhead .icon-btn.round { width: 40px; height: 40px; }
+.ask-empty h2 { font-size: 22px; }
+.ask-empty p { font-size: 15px; }
+.me-bubble, .ai { font-size: 16px; }
+.chip { font-size: 14px; padding: 7px 12px; }
+
+/* Editor: bilah atas melayang dengan blur */
+.editor { position: relative; }
+.editor-bar.phead { position: absolute; top: 0; left: 0; right: 0; margin-inline: 0; padding: calc(var(--sat) + 4px) calc(8px + var(--sar)) 6px calc(10px + var(--sal)); min-height: calc(48px + var(--sat)); }
+.editor-scroll { padding-top: calc(var(--sat) + 56px); }
+.wide .editor-scroll { padding-top: 64px; }
+.title-input { font-size: 24px; }
+.wide .title-input { font-size: 28px; }
+.stamp { margin-top: 0; }
+
+/* daftar dan baris */
+.row { min-height: 46px; }
+.nt { font-size: 16px; } .nm { font-size: 14px; }
+.fchip { font-size: 14px; padding: 6px 12px; }
+.gh { font-size: 12.5px; }
+.profile b { font-size: 18px; }
+.tab-btn { font-size: 10px; }
+.empty b { font-size: 18px; }
+.monitor h1 { font-size: 28px; }
+
+/* composer: kaca lebih pekat supaya placeholder tetap terbaca di atas teks yang digulir */
+.askbox.glass { --glass: rgba(255,255,255,.82); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .askbox.glass { --glass: rgba(44,44,46,.78); } }
+:root[data-theme=dark] .askbox.glass { --glass: rgba(44,44,46,.78); }

@@ -10,7 +10,7 @@ export const ACCENTS: { id: Accent; name: string; hex: string | null; dark?: boo
   { id: 'pink', name: 'Merah muda', hex: '#FF375F', dark: true },
   { id: 'purple', name: 'Ungu', hex: '#8E5CF7', dark: true },
 ];
-const SIZES: Record<TextSize, string> = { S: '15px', M: '17px', L: '20px' };
+const SIZES: Record<TextSize, string> = { S: '14px', M: '16px', L: '19px' };
 const get = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* abaikan */ } };
 export const getTheme = () => get('cb.theme', 'system') as Theme;

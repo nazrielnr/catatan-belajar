@@ -4,7 +4,8 @@ const KEY = 'cb.token';
 export type User = { id: string; email: string; name: string };
 export type Note = { id: string; title: string; content: string; subject: string | null; created_at: string; updated_at: string };
 export type Hit = Note & { score: number };
-export type Answer = { answer: string; sources: { id: string; title: string; score: number }[] };
+export type Source = { id: string; title: string; score: number | null };
+export type Answer = { answer: string; sources: Source[]; image_error?: string };
 
 export const getToken = () => localStorage.getItem(KEY);
 export const setToken = (t: string | null) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY));
@@ -40,6 +41,29 @@ export const api = {
   remove: (id: string) => req<{ ok: true }>(`/notes/${id}`, send('DELETE')),
   search: (query: string) => req<Hit[]>('/search', send('POST', { query })),
   ask: (question: string) => req<Answer>('/ask', send('POST', { question })),
+  // Jawaban streaming (SSE): meta -> potongan teks -> selesai. Jika server membalas JSON biasa (mis. tidak ada catatan), ditangani sebagai satu potongan.
+  askStream: async (body: { question: string; note_ids?: string[]; image_id?: string }, h: { onMeta: (m: { sources: Source[]; image_error?: string }) => void; onToken: (t: string) => void }, signal?: AbortSignal) => {
+    const token = getToken();
+    let res: Response;
+    try { res = await fetch(BASE + '/ask', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ...body, stream: true }) }); }
+    catch (e) { if ((e as Error).name === 'AbortError') return; throw new ApiError(0, 'Tidak bisa terhubung ke server. Periksa koneksi internetmu lalu coba lagi.'); }
+    if (!res.ok) { const j = await res.json().catch(() => ({})); throw new ApiError(res.status, j.error ?? 'Terjadi kesalahan. Coba lagi.'); }
+    if (!(res.headers.get('content-type') ?? '').includes('text/event-stream')) { const j = (await res.json()) as Answer; h.onMeta({ sources: j.sources, image_error: j.image_error }); h.onToken(j.answer); return; }
+    const reader = res.body!.getReader(), dec = new TextDecoder(); let buf = '';
+    try {
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i: number;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 2);
+          if (!line.startsWith('data:')) continue;
+          const j = JSON.parse(line.slice(5));
+          if (j.meta) h.onMeta(j.meta); else if (j.t) h.onToken(j.t); else if (j.error) throw new ApiError(502, j.error);
+        }
+      }
+    } catch (e) { if ((e as Error).name !== 'AbortError') throw e; }
+  },
   upload: async (blob: Blob): Promise<{ id: string }> => {
     const token = getToken();
     let res: Response;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Note } from './api';
 import { Back, Trash } from './icons';
 import RichEditor from './editor/RichEditor';
+import { ProgressiveBlur } from './Glass';
 
 type Props = {
   note?: Note;
@@ -74,7 +75,8 @@ export default function Editor({ note, subjects, defaultSubject, onSaved, onDele
 
   return (
     <div className="editor">
-      <div className="editor-bar">
+      <div className="editor-bar phead">
+        <ProgressiveBlur edge="top" size="calc(100% + 18px)" layers={[2, 8]} />
         {onBack && <button type="button" className="navback" onClick={onBack} aria-label="Kembali ke daftar catatan"><Back /><span>Catatan</span></button>}
         <span className={`save-state ${st}`} role="status" aria-live="polite">{label}</span>
         <button type="button" className="icon-btn danger" onClick={() => setSheet(true)} aria-label="Hapus catatan"><Trash /></button>

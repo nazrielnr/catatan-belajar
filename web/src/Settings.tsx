@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { User } from './api';
 import { ACCENTS, applyAccent, applySize, applyTheme, getAccent, getSize, getTheme, type Accent, type TextSize, type Theme } from './prefs';
+import { ProgressiveBlur } from './Glass';
 import { Chart, Check, Download, Out, Shield, Trash } from './icons';
 
 type Props = { view?: 'all' | 'profile' | 'settings'; user: User; count: number; standalone: boolean; canInstall: boolean; onInstall: () => void; onLogout: () => void };
@@ -21,7 +22,7 @@ export default function Settings({ view = 'all', user, count, standalone, canIns
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   return (
     <div className="settings scroll">
-      <h1 className="large">{view === 'settings' ? 'Pengaturan' : 'Akun'}</h1>
+      <div className="phead"><ProgressiveBlur edge="top" size="calc(100% + 22px)" layers={[2, 8]} /><h1 className="large">{view === 'settings' ? 'Pengaturan' : 'Akun'}</h1></div>
       {view !== 'settings' && <>
       <div className="group profile">
         <span className="avatar big" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>

@@ -7,6 +7,7 @@ import { Compose, Folder, Gear, Notes, Plus, Search, Sparkle, Wifi, Check, Close
 import { Logo } from './Logo';
 import { CACHE_KEY, group, preview, shortDate } from './util';
 import { ProgressiveBlur } from './Glass';
+const HEAD_BLUR = [2, 8];
 
 type Tab = 'notes' | 'ask' | 'account';
 type Layout = 'phone' | 'tablet' | 'desktop';
@@ -54,7 +55,8 @@ function SearchHeader({ title, q, setQ, onCompose, signal, inputRef }: { title: 
   useEffect(() => { if (signal) openIt(); }, [signal, openIt]);
   const close = () => { setQ(''); setOpen(false); inputRef.current?.blur(); };
   return (
-    <div className={`headrow ${show ? 'open' : ''}`}>
+    <div className={`headrow phead ${show ? 'open' : ''}`}>
+      <ProgressiveBlur edge="top" size="calc(100% + 22px)" layers={HEAD_BLUR} />
       <h1 className="large">{title}</h1>
       {onCompose && <button className="icon-btn round solid" onClick={onCompose} aria-label="Tulis catatan baru" title="Catatan baru (N)" tabIndex={show ? -1 : 0}><Compose /></button>}
       <form className="sfield" role="search" onSubmit={(e) => e.preventDefault()}>
@@ -152,7 +154,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
       onDeleted={() => { setHits(null); setQ(''); load(); closeNote(); }} /></Suspense>
   );
   const settings = <Settings view={phone ? 'all' : accountView} user={user} count={notes.length} standalone={standalone} canInstall={!!install} onInstall={doInstall} onLogout={onLogout} />;
-  const askView = <Ask thread={thread} setThread={setThread} onOpen={openNote} />;
+  const askView = <Ask thread={thread} setThread={setThread} onOpen={openNote} notes={sorted} />;
 
   const chips = (
     <div className="fchips" role="group" aria-label="Filter folder">
@@ -194,7 +196,6 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
           {tab === 'ask' && <div className="askwrap">{askView}</div>}
           {tab === 'account' && settings}
         </div>
-        <ProgressiveBlur edge="top" size="calc(var(--sat) + 10px)" />
         <ProgressiveBlur edge="bottom" size="calc(var(--sab) + 96px)" />
         {tab === 'notes' && selected === null && <button className={`fab glass ${compact ? 'compact' : ''}`} onClick={compose} aria-label="Tulis catatan baru"><Plus /></button>}
         <nav className={`tabbar glass ${compact ? 'compact' : ''} ${selected !== null ? 'hide' : ''}`} aria-label="Navigasi utama" inert={selected !== null ? true : undefined}>
