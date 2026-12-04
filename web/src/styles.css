@@ -718,3 +718,13 @@ html, body { overflow: clip; overscroll-behavior: none; }
 .wide.desktop .mainpane { margin: 10px 10px 10px 10px; }
 .sidepanel .listpane .group, .sidepanel .listpane .list-group { margin: 0 10px; }
 .sidepanel .lhead { padding: 18px 20px 8px 24px; }
+
+/* Judul yang berganti dengan transisi (judul chat, riwayat) */
+.atitle { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.2em; }
+.atitle > span:not(.at-out) { display: block; overflow: hidden; text-overflow: ellipsis; }
+.at-in { animation: atIn .5s var(--ease) both; }
+.at-out { position: absolute; inset: 0 0 auto 0; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: atOut .38s ease both; }
+@keyframes atIn { from { opacity: 0; transform: translateY(9px); filter: blur(5px); } }
+@keyframes atOut { to { opacity: 0; transform: translateY(-9px); filter: blur(5px); } }
+@media (prefers-reduced-motion: reduce) { .at-in, .at-out { animation: none; } .at-out { display: none; } }
+.askhead .large { min-width: 0; flex: 1; margin-right: 12px; }

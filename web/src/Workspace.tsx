@@ -7,6 +7,7 @@ import { Compose, Folder, Gear, Notes, Plus, Search, Sparkle, Wifi, Check, Close
 import { Logo } from './Logo';
 import { CACHE_KEY, group, preview, shortDate } from './util';
 import { ProgressiveBlur } from './Glass';
+import { AnimTitle } from './AnimTitle';
 const HEAD_BLUR = [2, 8];
 
 type Tab = 'notes' | 'ask' | 'account';
@@ -21,7 +22,7 @@ const readCache = (): Note[] => { try { return JSON.parse(localStorage.getItem(C
 type Item = Note & { score?: number };
 type Sort = 'updated' | 'created' | 'title';
 const SORTS: [Sort, string][] = [['updated', 'Terakhir diubah'], ['created', 'Tanggal dibuat'], ['title', 'Judul (A–Z)']];
-type Chat = { id: string; title: string; updated_at: string; turns: Turn[] };
+type Chat = { id: string; title: string; updated_at: string; turns: Turn[]; ai?: boolean };
 const chatKey = (uid: string) => `cb.chats.${uid}`;
 const readChats = (uid: string): Chat[] => { try { return JSON.parse(localStorage.getItem(chatKey(uid)) ?? '[]'); } catch { return []; } };
 // Riwayat disimpan tanpa gambar lampiran (URL blob tidak bertahan) dan tanpa status streaming.
@@ -158,12 +159,23 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
     setChats((prev) => {
       const cur = prev.find((c) => c.id === id);
       if (cur && JSON.stringify(cur.turns) === JSON.stringify(turns)) return prev;
-      const title = (thread[0].q || 'Gambar').slice(0, 70);
-      const next: Chat = { id, title, updated_at: new Date().toISOString(), turns };
+      const title = cur?.title ?? (thread[0].q || 'Gambar').slice(0, 70); // judul dipertahankan (bisa sudah diganti judul AI)
+      const next: Chat = { id, title, ai: cur?.ai, updated_at: new Date().toISOString(), turns };
       return [next, ...prev.filter((c) => c.id !== id)].slice(0, 100);
     });
   }, [thread]);
   useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem(chatKey(user.id), JSON.stringify(chats)); } catch { /* penuh */ } }, 400); return () => clearTimeout(t); }, [chats, user.id]);
+  // Judul AI: setelah jawaban pertama selesai, minta judul singkat. Gagal -> tetap memakai pertanyaan pertama.
+  const titled = useRef(new Set<string>());
+  useEffect(() => {
+    const first = thread[0];
+    if (!first || !chatId || thread.some((x) => x.a?.streaming) || !first.a?.text || first.a.error) return;
+    if (titled.current.has(chatId) || chats.find((c) => c.id === chatId)?.ai) return;
+    titled.current.add(chatId);
+    const id = chatId;
+    api.title(first.q || 'Gambar', first.a.text).then((r) => setChats((p) => p.map((c) => (c.id === id ? { ...c, title: r.title, ai: true } : c)))).catch(() => { /* cadangan: pertanyaan pertama */ });
+  }, [thread, chatId, chats]);
+  const chatTitle = thread.length ? chats.find((c) => c.id === chatId)?.title ?? (thread[0].q || 'Gambar').slice(0, 70) : '';
   const newChat = () => { idRef.current = null; setChatId(null); setAskKey((k) => k + 1); setThread(() => []); setTab('ask'); };
   const openChat = (c: Chat) => { idRef.current = c.id; setChatId(c.id); setAskKey((k) => k + 1); setThread(() => c.turns); setTab('ask'); };
   const delChat = (id: string) => { setChats((p) => p.filter((c) => c.id !== id)); if (idRef.current === id) newChat(); };
@@ -238,7 +250,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
       onDeleted={() => { setHits(null); setQ(''); load(); closeNote(); }} /></Suspense>
   );
   const settings = <Settings view={phone ? 'all' : accountView} user={user} count={notes.length} standalone={standalone} canInstall={!!install} onInstall={doInstall} onLogout={onLogout} />;
-  const askView = <Ask key={askKey} thread={thread} setThread={setThread} onOpen={openNote} notes={sorted} />;
+  const askView = <Ask key={askKey} title={chatTitle} thread={thread} setThread={setThread} onOpen={openNote} notes={sorted} />;
 
   const chips = (
     <div className="fchips" role="group" aria-label="Filter folder">
@@ -269,7 +281,7 @@ export default function Workspace({ user, onLogout }: { user: User; onLogout: ()
           <li key={c.id} className="has-del">
             <button className={`row note ${chatId === c.id && tab === 'ask' ? 'sel' : ''}`} onClick={() => openChat(c)}>
               <span className="grow">
-                <span className="nt">{c.title}</span>
+                <span className="nt"><AnimTitle text={c.title} /></span>
                 <span className="nm"><span className="when">{shortDate(c.updated_at)}</span><span className="pv">{preview(c.turns[c.turns.length - 1]?.a?.text || c.turns[0]?.q || '')}</span></span>
               </span>
             </button>

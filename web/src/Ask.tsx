@@ -4,6 +4,7 @@ import { Close, ImageIcon, NewChat, Notes as NotesIcon, Plus, Send } from './ico
 import { prepareImage } from './editor/image';
 import Md from './Markdown';
 import { ProgressiveBlur } from './Glass';
+import { AnimTitle } from './AnimTitle';
 
 export type Turn = {
   q: string; image?: string; notes?: { id: string; title: string }[];
@@ -12,7 +13,7 @@ export type Turn = {
 const IDEAS = ['Apa hasil dari fotosintesis?', 'Jelaskan hukum Newton', 'Ringkas catatan terakhirku'];
 type Att = { image?: { id: string; url: string }; notes: { id: string; title: string }[] };
 
-export default function Ask({ thread, setThread, onOpen, notes }: { thread: Turn[]; setThread: (f: (t: Turn[]) => Turn[]) => void; onOpen: (id: string) => void; notes: Note[] }) {
+export default function Ask({ thread, setThread, onOpen, notes, title }: { title: string; thread: Turn[]; setThread: (f: (t: Turn[]) => Turn[]) => void; onOpen: (id: string) => void; notes: Note[] }) {
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const [att, setAtt] = useState<Att>({ notes: [] });
@@ -60,7 +61,7 @@ export default function Ask({ thread, setThread, onOpen, notes }: { thread: Turn
       <div className="phead askhead-wrap">
       <ProgressiveBlur edge="top" size="calc(100% + 22px)" layers={[2, 8]} />
       <div className="ask-col askhead">
-        <h1 className="large">Tanya Catatan</h1>
+        <h1 className="large" aria-label={title || 'Tanya Catatan'}><AnimTitle text={title} /></h1>
         <button className="icon-btn round" onClick={() => { abort.current?.abort(); setThread(() => []); setQuestion(''); setAtt({ notes: [] }); }} disabled={thread.length === 0} aria-label="Percakapan baru" title="Percakapan baru"><NewChat /></button>
       </div>
       </div>

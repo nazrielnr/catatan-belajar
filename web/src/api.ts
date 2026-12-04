@@ -39,6 +39,7 @@ export const api = {
   create: (n: Pick<Note, 'title' | 'content' | 'subject'>) => req<Note>('/notes', send('POST', n)),
   update: (id: string, n: Pick<Note, 'title' | 'content' | 'subject'>) => req<Note>(`/notes/${id}`, send('PUT', n)),
   remove: (id: string) => req<{ ok: true }>(`/notes/${id}`, send('DELETE')),
+  title: (question: string, answer: string) => req<{ title: string }>('/title', send('POST', { question, answer })),
   search: (query: string) => req<Hit[]>('/search', send('POST', { query })),
   ask: (question: string) => req<Answer>('/ask', send('POST', { question })),
   // Jawaban streaming (SSE): meta -> potongan teks -> selesai. Jika server membalas JSON biasa (mis. tidak ada catatan), ditangani sebagai satu potongan.
