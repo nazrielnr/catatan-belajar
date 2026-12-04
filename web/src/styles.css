@@ -706,3 +706,15 @@ html, body { overflow: clip; overscroll-behavior: none; }
 .row-del:hover { color: var(--red); }
 .sidepanel { border-right: .5px solid var(--sep); }
 .sidepanel .listpane .gh { margin-top: 0; padding-top: 12px; }
+
+/* Panel kiri (sidebar + daftar) dan panel kanan sama-sama kartu mengambang yang terpisah */
+.sidepanel { border-right: 0; border-radius: 28px; margin: 10px 0 10px 10px; }
+.wide.desktop { grid-template-columns: calc(var(--navw) + var(--listw) + 10px) minmax(0, 1fr); }
+.wide.desktop .mainpane { margin: 10px 10px 10px 0; border-radius: 28px; }
+.sidepanel .listpane .group, .sidepanel .listpane .list-group { margin: 0 12px 0 12px; }
+.sidepanel .listpane .gh { padding-left: 24px; }
+.sidepanel .lhead { padding: 18px 20px 8px 20px; }
+.sidepanel .listpane .fchips, .sidepanel .listpane .status { padding-inline: 24px; }
+.wide.desktop .mainpane { margin: 10px 10px 10px 10px; }
+.sidepanel .listpane .group, .sidepanel .listpane .list-group { margin: 0 10px; }
+.sidepanel .lhead { padding: 18px 20px 8px 24px; }
