@@ -1,0 +1,16 @@
+REL  rank=1 n=6 top=Hukum Newton 0.560  | benda bergerak karena dorongan
+REL  rank=1 n=6 top=Mitokondria 0.578  | bagaimana sel menghasilkan tenaga
+REL  rank=1 n=2 top=Integral 0.610  | luas di bawah grafik
+REL  rank=1 n=1 top=Revolusi Prancis 0.454  | kejatuhan raja di Eropa
+REL  rank=1 n=3 top=Fotosintesis 0.635  | bagaimana tanaman membuat makanan dari sinar matahari
+REL  rank=1 n=2 top=Inflasi 0.669  | kenaikan harga barang secara umum
+REL  rank=1 n=6 top=Ikatan Kovalen 0.582  | atom berbagi elektron
+REL  rank=1 n=5 top=Turunan 0.509  | seberapa cepat nilai fungsi berubah
+REL  rank=1 n=2 top=Proklamasi 0.650  | pengumuman kemerdekaan Indonesia
+REL  rank=1 n=3 top=Indeks Basis Data 0.604  | membuat pencarian tabel lebih cepat
+IRR  n=0  | resep nasi goreng
+IRR  n=0  | jadwal pertandingan sepak bola
+IRR  n=0  | cara memasang ban sepeda
+IRR  n=0  | harga tiket pesawat ke Bali
+
+catatan=12 relevan=10: top1=10/10, ada di hasil=10/10; tak relevan=4: kosong=4/4; latensi /search median=395 ms maks=808 ms
